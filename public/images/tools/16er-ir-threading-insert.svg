@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFFFFF"/>
+  
+  <defs>
+    <linearGradient id="steelH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="24%" stop-color="#CBD5E1"/>
+      <stop offset="48%" stop-color="#F8FAFC"/>
+      <stop offset="72%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="steelV" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="30%" stop-color="#F1F5F9"/>
+      <stop offset="65%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="tinGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="35%" stop-color="#EAB308"/>
+      <stop offset="70%" stop-color="#CA8A04"/>
+      <stop offset="100%" stop-color="#854D0E"/>
+    </linearGradient>
+    <linearGradient id="tialnPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="40%" stop-color="#5B4666"/>
+      <stop offset="75%" stop-color="#3B2F4A"/>
+      <stop offset="100%" stop-color="#1E1B2E"/>
+    </linearGradient>
+    <linearGradient id="alcrnBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="40%" stop-color="#64748B"/>
+      <stop offset="75%" stop-color="#3B4F6B"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="blackOxide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4B5563"/>
+      <stop offset="35%" stop-color="#1F2937"/>
+      <stop offset="75%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#030712"/>
+    </linearGradient>
+    <linearGradient id="navyMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A5F"/>
+      <stop offset="50%" stop-color="#0F2942"/>
+      <stop offset="100%" stop-color="#09192A"/>
+    </linearGradient>
+    <linearGradient id="copperBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="45%" stop-color="#C27849"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </linearGradient>
+    <radialGradient id="studioShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.18"/>
+      <stop offset="65%" stop-color="#0F172A" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softDrop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  
+  <ellipse cx="200" cy="328" rx="135" ry="18" fill="url(#studioShadow)"/>
+  <!-- Insert Box Rear -->
+  <g transform="translate(215,120)" filter="url(#softDrop)">
+    <rect x="0" y="0" width="135" height="155" rx="10" fill="url(#navyMetal)" stroke="#0A192F" stroke-width="2"/>
+    <rect x="12" y="14" width="111" height="126" rx="6" fill="#F8FAFC" opacity="0.92"/>
+    <g stroke="#CBD5E1" stroke-width="1.5">
+      <line x1="12" y1="56" x2="123" y2="56"/>
+      <line x1="12" y1="98" x2="123" y2="98"/>
+      <line x1="67" y1="14" x2="67" y2="140"/>
+    </g>
+    <polygon points="39,24 55,48 23,48" fill="url(#tinGold)" stroke="#A16207"/>
+    <polygon points="95,24 111,48 79,48" fill="url(#tinGold)" stroke="#A16207"/>
+    <polygon points="39,66 55,90 23,90" fill="url(#tinGold)" stroke="#A16207"/>
+    <polygon points="95,66 111,90 79,90" fill="url(#tinGold)" stroke="#A16207"/>
+  </g>
+  <!-- Hero Foreground Triangular Threading Insert -->
+  <g transform="translate(48,118)" filter="url(#softDrop)">
+    <polygon points="105,12 198,175 12,175" fill="url(#tinGold)" stroke="#92400E" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="105,34 176,161 34,161" fill="none" stroke="#FEF08A" stroke-width="1.8" opacity="0.8"/>
+    <!-- Precision ISO 60 deg thread teeth at vertices -->
+    <path d="M97,20 L105,6 L113,20" fill="#FDE047" stroke="#78350F" stroke-width="1.5"/>
+    <path d="M17,168 L5,179 L23,178" fill="#FDE047" stroke="#78350F" stroke-width="1.5"/>
+    <path d="M193,168 L205,179 L187,178" fill="#FDE047" stroke="#78350F" stroke-width="1.5"/>
+    <!-- Countersunk center bore -->
+    <circle cx="105" cy="122" r="24" fill="#92400E"/>
+    <circle cx="105" cy="122" r="19" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+  </g>
+
+</svg>

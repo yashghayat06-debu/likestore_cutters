@@ -1,0 +1,217 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { ProductMediaGallery } from "@/components/store/product-media-gallery";
+import { ProductDetailClient } from "@/components/store/product-detail-client";
+import { ProductBelowFold } from "@/components/store/product-below-fold";
+import { ProductCard } from "@/components/store/product-card";
+import { safeJsonParse } from "@/lib/format";
+import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
+
+interface ProductPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) {
+    return {
+      title: "Product Not Found",
+    };
+  }
+
+  const images = safeJsonParse<string[]>(product.imagesJson, []);
+  const primaryImage = images[0] ?? "/images/tools/er32-precision-collet.svg";
+
+  return {
+    title: `${product.title} (${product.brand.name})`,
+    description: `${product.description} SKU: ${product.variants[0]?.sku ?? product.skuPrefix} | HSN: ${product.hsnCode} | 18% GST Invoice available.`,
+    openGraph: {
+      title: product.title,
+      description: product.description,
+      images: [primaryImage],
+    },
+  };
+}
+
+export default async function ProductPage({ params }: ProductPageProps) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  const relatedProducts = await getRelatedProducts(
+    product.id,
+    product.categoryId,
+    product.category.parentId
+  );
+
+  const images = safeJsonParse<string[]>(product.imagesJson, []);
+  const primaryImage = images[0] ?? "/images/tools/er32-precision-collet.svg";
+  const specs = safeJsonParse<Record<string, string>>(product.specsJson, {});
+
+  const defaultVariant =
+    product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
+  const anyInStock = product.variants.some((v) => v.stockQty > 0);
+  const baseUrl =
+    process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+
+  const productJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    image: images.map((img) => `${baseUrl}${img}`),
+    description: product.description,
+    sku: defaultVariant?.sku ?? product.skuPrefix,
+    brand: {
+      "@type": "Brand",
+      name: product.brand.name,
+    },
+    offers: {
+      "@type": "Offer",
+      url: `${baseUrl}/products/${product.slug}`,
+      priceCurrency: "INR",
+      price: defaultVariant?.price ?? 0,
+      availability: anyInStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+
+  if (product.reviewCount > 0) {
+    productJsonLd.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: product.rating,
+      reviewCount: product.reviewCount,
+    };
+  }
+
+  const serializedReviews = product.reviews.map((r) => ({
+    id: r.id,
+    userName: r.userName,
+    rating: r.rating,
+    comment: r.comment,
+    verifiedPurchase: r.verifiedPurchase,
+    createdAt: r.createdAt.toISOString(),
+  }));
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+
+      {/* Breadcrumbs */}
+      <nav
+        className="mb-4 sm:mb-6 flex flex-wrap items-center gap-1.5 text-xs text-[#6B7280]"
+        aria-label="Breadcrumb"
+      >
+        <Link href="/" className="hover:text-[#0F2942]">
+          Home
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        {product.category.parent && (
+          <>
+            <Link
+              href={`/collections/${product.category.parent.slug}`}
+              className="hover:text-[#0F2942]"
+            >
+              {product.category.parent.name}
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </>
+        )}
+        <Link
+          href={`/collections/${product.category.slug}`}
+          className="hover:text-[#0F2942]"
+        >
+          {product.category.name}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <span className="truncate font-medium text-[#111827]">
+          {product.title}
+        </span>
+      </nav>
+
+      {/* Main 2-Column PDP Layout */}
+      <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <ProductMediaGallery images={images} title={product.title} />
+        </div>
+
+        <div className="lg:col-span-6">
+          <ProductDetailClient
+            productId={product.id}
+            slug={product.slug}
+            title={product.title}
+            description={product.description}
+            brandName={product.brand.name}
+            brandSlug={product.brand.slug}
+            vendorTag={product.vendorTag}
+            hsnCode={product.hsnCode}
+            gstRate={product.gstRate}
+            imageUrl={primaryImage}
+            isNewArrival={product.isNewArrival}
+            rating={product.rating}
+            reviewCount={product.reviewCount}
+            variants={product.variants}
+          />
+        </div>
+      </div>
+
+      {/* Below-the-Fold Technical Tabs & Interactive Review Submission */}
+      <ProductBelowFold
+        productSlug={product.slug}
+        brandName={product.brand.name}
+        vendorTag={product.vendorTag}
+        hsnCode={product.hsnCode}
+        gstRate={product.gstRate}
+        defaultOptionValue={defaultVariant?.optionValue ?? "Standard"}
+        description={product.description}
+        specs={specs}
+        initialReviews={serializedReviews}
+        initialRating={product.rating}
+        initialReviewCount={product.reviewCount}
+      />
+
+      {/* Related Industrial Tools */}
+      {relatedProducts.length > 0 && (
+        <section className="mt-12 border-t border-[#E5E7EB] pt-8">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-extrabold tracking-tight text-[#111827] sm:text-xl">
+                Related Industrial Tools
+              </h2>
+              <p className="text-xs text-[#6B7280]">
+                Compatible &amp; complementary CNC tooling from {product.category.name}
+              </p>
+            </div>
+            <Link
+              href={`/collections/${product.category.slug}`}
+              className="text-xs font-semibold text-[#0F2942] hover:underline"
+            >
+              View All →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+            {relatedProducts.slice(0, 8).map((rel) => (
+              <ProductCard key={rel.id} product={rel} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

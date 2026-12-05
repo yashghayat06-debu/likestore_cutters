@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum FulfillmentStatus {
+  CONFIRMED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum DiscountType {
+  FLAT
+  PERCENT
+}
+
+enum InquiryStatus {
+  NEW
+  QUOTED
+  CLOSED
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  name         String
+  slug         String     @unique
+  imageUrl     String
+  parentId     String?
+  parent       Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[] @relation("CategoryHierarchy")
+  displayOrder Int        @default(0)
+  products     Product[]
+
+  @@index([parentId, displayOrder])
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  logoUrl     String
+  description String?
+  products    Product[]
+}
+
+model Product {
+  id           String           @id @default(cuid())
+  title        String
+  slug         String           @unique
+  skuPrefix    String
+  description  String
+  vendorTag    String
+  hsnCode      String
+  gstRate      Float            @default(18)
+  brandId      String
+  brand        Brand            @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  categoryId   String
+  category     Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  specsJson    String
+  imagesJson   String
+  isNewArrival Boolean          @default(false)
+  isFeatured   Boolean          @default(false)
+  rating       Float            @default(0)
+  reviewCount  Int              @default(0)
+  createdAt    DateTime         @default(now())
+  variants     ProductVariant[]
+  reviews      Review[]
+  orderItems   OrderItem[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([isFeatured, isNewArrival])
+}
+
+model ProductVariant {
+  id          String      @id @default(cuid())
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku         String      @unique
+  optionName  String
+  optionValue String
+  price       Float
+  mrp         Float
+  stockQty    Int         @default(0)
+  orderItems  OrderItem[]
+
+  @@index([productId])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  phone        String?   @unique
+  passwordHash String
+  role         UserRole  @default(CUSTOMER)
+  companyName  String?
+  gstin        String?
+  createdAt    DateTime  @default(now())
+  addresses    Address[]
+  orders       Order[]
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone, code])
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  isDefault Boolean @default(false)
+
+  @@index([userId])
+}
+
+model Order {
+  id                  String            @id @default(cuid())
+  orderNumber         String            @unique
+  userId              String?
+  user                User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  shippingAddressJson String
+  companyName         String?
+  gstin               String?
+  subtotal            Float
+  discountAmount      Float             @default(0)
+  shippingFee         Float             @default(0)
+  cgstAmount          Float             @default(0)
+  sgstAmount          Float             @default(0)
+  igstAmount          Float             @default(0)
+  totalAmount         Float
+  paymentMethod       PaymentMethod     @default(RAZORPAY)
+  paymentStatus       PaymentStatus     @default(PENDING)
+  fulfillmentStatus   FulfillmentStatus @default(CONFIRMED)
+  courierName         String?
+  awbNumber           String?
+  couponCode          String?
+  createdAt           DateTime          @default(now())
+  items               OrderItem[]
+
+  @@index([userId])
+  @@index([customerEmail])
+}
+
+model OrderItem {
+  id              String         @id @default(cuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId       String
+  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  titleSnapshot   String
+  variantSnapshot String
+  skuSnapshot     String
+  hsnSnapshot     String
+  unitPrice       Float
+  quantity        Int
+  lineTotal       Float
+
+  @@index([orderId])
+}
+
+model Coupon {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  discountType     DiscountType
+  value            Float
+  minOrderValue    Float        @default(0)
+  isFirstOrderOnly Boolean      @default(false)
+  isActive         Boolean      @default(true)
+}
+
+model WholesaleInquiry {
+  id               String        @id @default(cuid())
+  contactName      String
+  companyName      String
+  gstin            String?
+  phone            String
+  email            String
+  requirementsText String
+  status           InquiryStatus @default(NEW)
+  createdAt        DateTime      @default(now())
+}
+
+model Review {
+  id               String   @id @default(cuid())
+  productId        String
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userName         String
+  rating           Int
+  comment          String
+  verifiedPurchase Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([productId])
+}
