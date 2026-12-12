@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Star, ShieldCheck, CheckCircle2, Truck } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  MessageSquarePlus,
+  ShieldCheck,
+  Star,
+  Truck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { formatINR } from "@/lib/format";
+import { DEFAULT_SHIPPING_CONFIG, type ShippingConfig } from "@/lib/gst";
+import type { ProductDocument } from "@/types/catalog";
 
 export interface ProductReviewItem {
   id: string;
@@ -26,9 +34,11 @@ interface ProductBelowFoldProps {
   defaultOptionValue: string;
   description: string;
   specs: Record<string, string>;
+  documents?: ProductDocument[];
   initialReviews: ProductReviewItem[];
   initialRating: number;
   initialReviewCount: number;
+  shippingConfig?: ShippingConfig;
 }
 
 export function ProductBelowFold({
@@ -40,66 +50,95 @@ export function ProductBelowFold({
   defaultOptionValue,
   description,
   specs,
+  documents = [],
   initialReviews,
   initialRating,
   initialReviewCount,
+  shippingConfig = DEFAULT_SHIPPING_CONFIG,
 }: ProductBelowFoldProps) {
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState("specs");
+  const [activeTab, setActiveTab] = useState<
+    "specs" | "description" | "shipping" | "datasheets"
+  >("specs");
   const [reviews, setReviews] = useState<ProductReviewItem[]>(initialReviews);
   const [avgRating, setAvgRating] = useState(initialRating);
   const [reviewCount, setReviewCount] = useState(initialReviewCount);
+  const [starFilter, setStarFilter] = useState<number | "ALL">("ALL");
 
-  const [userName, setUserName] = useState("");
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
+  const [reviewerName, setReviewerName] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
-    ok: boolean;
+    type: "ok" | "err";
     text: string;
   } | null>(null);
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
+  const specRows: Array<[string, string]> = [
+    ["Brand / OEM", brandName],
+    ["Vendor / Importer", vendorTag],
+    ["HSN Code", hsnCode],
+    ["Applicable GST Rate", `${gstRate}% (CGST/SGST or IGST)`],
+    ["Primary Variant Option", defaultOptionValue],
+    ...Object.entries(specs),
+  ];
+
+  // Rating breakdown histogram
+  const ratingHistogram = useMemo(() => {
+    const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const r of reviews) {
+      const clamped = Math.min(5, Math.max(1, Math.round(r.rating)));
+      counts[clamped] = (counts[clamped] ?? 0) + 1;
+    }
+    return counts;
+  }, [reviews]);
+
+  const filteredReviews = useMemo(() => {
+    if (starFilter === "ALL") return reviews;
+    return reviews.filter((r) => Math.round(r.rating) === starFilter);
+  }, [reviews, starFilter]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setFeedback(null);
+
     try {
       const res = await fetch(`/api/products/${productSlug}/reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userName,
-          rating,
-          comment,
+          userName: reviewerName.trim(),
+          rating: reviewRating,
+          comment: reviewComment.trim(),
         }),
       });
-      const data = (await res.json()) as {
-        review?: ProductReviewItem;
+      const json = (await res.json()) as {
+        error?: string;
         rating?: number;
         reviewCount?: number;
-        error?: string;
+        review?: ProductReviewItem;
       };
-      if (!res.ok || !data.review) {
+      if (!res.ok || !json.review) {
         setFeedback({
-          ok: false,
-          text: data.error ?? "Failed to post review",
+          type: "err",
+          text: json.error ?? "Unable to submit review.",
         });
       } else {
-        setReviews((prev) => [data.review!, ...prev]);
-        if (data.rating !== undefined) setAvgRating(data.rating);
-        if (data.reviewCount !== undefined) setReviewCount(data.reviewCount);
-        setUserName("");
-        setComment("");
-        setRating(5);
+        setReviews((prev) => [json.review as ProductReviewItem, ...prev]);
+        if (typeof json.rating === "number") setAvgRating(json.rating);
+        if (typeof json.reviewCount === "number")
+          setReviewCount(json.reviewCount);
+        setReviewerName("");
+        setReviewComment("");
+        setReviewRating(5);
         setFeedback({
-          ok: true,
-          text: "Review published! Thank you for sharing shop-floor feedback.",
+          type: "ok",
+          text: "Thank you! Your workshop review is now live.",
         });
-        router.refresh();
       }
     } catch {
       setFeedback({
-        ok: false,
+        type: "err",
         text: "Network error while submitting review.",
       });
     } finally {
@@ -108,335 +147,353 @@ export function ProductBelowFold({
   };
 
   return (
-    <section className="mt-8 sm:mt-12 border-t border-[#E5E7EB] pt-6 sm:pt-8">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="flex h-auto w-full flex-nowrap overflow-x-auto no-scrollbar justify-start gap-1 bg-[#F3F4F6] p-1.5 sm:flex-wrap">
-          <TabsTrigger value="specs" className="shrink-0 text-xs sm:text-sm">
-            Technical Specifications
-          </TabsTrigger>
-          <TabsTrigger value="description" className="shrink-0 text-xs sm:text-sm">
-            Description &amp; Application Guide
-          </TabsTrigger>
-          <TabsTrigger value="shipping" className="shrink-0 text-xs sm:text-sm">
-            Shipping &amp; Returns
-          </TabsTrigger>
-          <TabsTrigger value="reviews" className="shrink-0 text-xs sm:text-sm">
-            Customer Reviews ({reviewCount})
-          </TabsTrigger>
-        </TabsList>
+    <div className="mt-10 space-y-10">
+      {/* Specification & Policy Tabs */}
+      <section
+        id="datasheets-section"
+        className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white"
+      >
+        <div className="flex flex-wrap border-b border-[#E5E7EB] bg-[#FAF6E8]/70">
+          {(
+            [
+              { id: "specs", label: "Technical Specifications" },
+              { id: "description", label: "Engineering Overview" },
+              { id: "shipping", label: "Shipping & GST Rules" },
+              ...(documents.length > 0
+                ? [
+                    {
+                      id: "datasheets" as const,
+                      label: `Datasheets (${documents.length})`,
+                    },
+                  ]
+                : []),
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`border-b-2 px-5 py-3 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? "border-[#111827] bg-white text-[#111827]"
+                  : "border-transparent text-[#6B7280] hover:text-[#111827]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-        <TabsContent value="specs">
-          <div className="overflow-x-auto rounded-md border border-[#E5E7EB]">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <tbody>
-                <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB]">
-                  <th className="w-2/5 sm:w-48 px-3 py-2.5 sm:px-4 sm:py-3 font-semibold text-[#374151]">
-                    Brand / Vendor
-                  </th>
-                  <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-[#111827]">
-                    {brandName} ({vendorTag})
-                  </td>
-                </tr>
-                <tr className="border-b border-[#E5E7EB] bg-white">
-                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 font-semibold text-[#374151]">
-                    Standard Option / Pack
-                  </th>
-                  <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-[#111827]">
-                    {defaultOptionValue}
-                  </td>
-                </tr>
-                <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB]">
-                  <th className="px-3 py-2.5 sm:px-4 sm:py-3 font-semibold text-[#374151]">
-                    HSN Code &amp; GST
-                  </th>
-                  <td className="px-3 py-2.5 sm:px-4 sm:py-3 font-mono text-[#111827]">
-                    {hsnCode} · {gstRate}% GST
-                  </td>
-                </tr>
-                {Object.entries(specs).map(([key, value], idx) => (
-                  <tr
-                    key={key}
-                    className={`border-b border-[#E5E7EB] last:border-b-0 ${
-                      idx % 2 === 0 ? "bg-white" : "bg-[#F9FAFB]"
-                    }`}
-                  >
-                    <th className="px-3 py-2.5 sm:px-4 sm:py-3 font-semibold text-[#374151]">
-                      {key}
-                    </th>
-                    <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-[#111827]">{value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </TabsContent>
+        <div className="p-5 sm:p-6">
+          {activeTab === "specs" && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <tbody className="divide-y divide-[#E5E7EB]">
+                  {specRows.map(([k, v], idx) => (
+                    <tr
+                      key={k}
+                      className={idx % 2 === 0 ? "bg-[#F9FAFB]" : "bg-white"}
+                    >
+                      <th className="w-48 px-4 py-2.5 font-semibold text-[#4B5563]">
+                        {k}
+                      </th>
+                      <td className="px-4 py-2.5 font-mono text-[#111827]">
+                        {v}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-        <TabsContent value="description">
-          <div className="rounded-md border border-[#E5E7EB] bg-white p-5 space-y-4 text-sm text-[#374151]">
-            <p className="leading-relaxed">{description}</p>
-            <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-1.5 text-xs">
-              <p className="font-bold text-[#111827]">
-                Workshop Application &amp; Handling Guide
+          {activeTab === "description" && (
+            <div className="space-y-3 text-sm leading-relaxed text-[#374151]">
+              <p>{description}</p>
+              <p>
+                Supplied with batch traceability by{" "}
+                <strong>Likestore Cutters Industrial Tooling</strong>.
+                Recommended for CNC turning centers, VMC machining centers, and
+                production toolrooms across India.
               </p>
-              <ul className="list-disc space-y-1 pl-4 text-[#4B5563]">
+            </div>
+          )}
+
+          {activeTab === "shipping" && (
+            <div className="space-y-4 text-xs sm:text-sm text-[#374151]">
+              <p className="flex items-center gap-2 font-bold text-[#111827]">
+                <Truck className="h-4 w-4 text-[#D97706]" />
+                Deterministic Pan-India Shipping Structure
+              </p>
+              <ul className="list-disc space-y-1.5 pl-5">
                 <li>
-                  Ensure spindle tapers, ER collet slots, and insert pockets are
-                  wiped clean before clamping to maintain rated micron runout.
+                  Orders up to {formatINR(shippingConfig.tier1Max)}:{" "}
+                  <strong>{formatINR(shippingConfig.baseFeeUnder500)}</strong>{" "}
+                  ({shippingConfig.standardLabel})
                 </li>
                 <li>
-                  Use recommended flood coolant or synthetic tapping fluid (e.g.
-                  OKS 390) when machining stainless steel or high-HRC alloys.
+                  Orders above {formatINR(shippingConfig.tier1Max)} up to{" "}
+                  {formatINR(shippingConfig.freeThreshold)}:{" "}
+                  <strong>{formatINR(shippingConfig.midTierFee)}</strong> (
+                  {shippingConfig.standardLabel})
                 </li>
                 <li>
-                  Verify torque settings on ER nuts and holder locking fixtures
-                  to prevent premature tool pull-out or flank chipping.
+                  Orders above {formatINR(shippingConfig.freeThreshold)}:{" "}
+                  <strong className="text-[#059669]">₹ 0.00</strong> (
+                  {shippingConfig.freeLabel})
                 </li>
               </ul>
+              <p className="flex items-center gap-2 font-medium text-[#111827]">
+                <ShieldCheck className="h-4 w-4 text-[#059669]" />
+                GST Tax Invoice with HSN {hsnCode} automatically generated for
+                every order (CGST+SGST for intra-state Delhi, IGST for other
+                states).
+              </p>
             </div>
-          </div>
-        </TabsContent>
+          )}
 
-        <TabsContent value="shipping">
-          <div className="rounded-md border border-[#E5E7EB] bg-white p-5 space-y-4 text-xs sm:text-sm text-[#374151]">
-            <p className="flex items-center gap-2 font-bold text-[#111827]">
-              <Truck className="h-4 w-4 text-[#0F2942]" />
-              Exact Tiered Pan-India Shipping Rules
-            </p>
-            <ul className="list-disc space-y-1.5 pl-5">
-              <li>
-                <strong>Order subtotal up to ₹ 500.00:</strong> ₹ 100.00
-                Standard Shipping
-              </li>
-              <li>
-                <strong>Order subtotal ₹ 500.01 to ₹ 2,000.00:</strong> ₹ 50.00
-                Standard Shipping
-              </li>
-              <li>
-                <strong>Order subtotal above ₹ 2,000.00:</strong> ₹ 0.00 Free
-                Expedited Shipping
-              </li>
-            </ul>
-            <p className="text-xs text-[#6B7280]">
-              7-Day Return Guarantee: Defective or transit-damaged industrial
-              tools are eligible for 100% replacement or refund within 7 days of
-              delivery.
-            </p>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="reviews">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Existing Reviews */}
-            <div className="space-y-3 lg:col-span-7">
-              <div className="flex items-center justify-between rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-extrabold text-[#111827]">
-                    {avgRating.toFixed(1)}
-                  </span>
-                  <div className="flex text-[#F59E0B]">
-                    {Array.from({ length: 5 }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className={`h-4 w-4 ${
-                          idx < Math.round(avgRating)
-                            ? "fill-[#F59E0B] text-[#F59E0B]"
-                            : "fill-transparent text-[#D1D5DB]"
-                        }`}
-                      />
-                    ))}
+          {activeTab === "datasheets" && documents.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {documents.map((doc) => (
+                <a
+                  key={doc.url}
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAF6E8]/60 p-4 transition-colors hover:border-[#FFD400]"
+                >
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-6 w-6 text-[#DC2626]" />
+                    <div>
+                      <p className="text-sm font-bold text-[#111827]">
+                        {doc.name}
+                      </p>
+                      <p className="text-xs text-[#6B7280]">
+                        PDF Technical Catalog
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <span className="text-xs font-medium text-[#4B5563]">
-                  Based on {reviewCount} shop-floor reviews
+                  <ExternalLink className="h-4 w-4 text-[#4B5563]" />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Customer Reviews + Star Breakdown Histogram */}
+      <section
+        id="reviews-section"
+        className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6 space-y-6"
+      >
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]">
+          {/* Left Rating Summary & Histogram */}
+          <div className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#FAF6E8]/60 p-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                Customer Rating
+              </p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-[#111827]">
+                  {avgRating > 0 ? avgRating.toFixed(1) : "—"}
+                </span>
+                <span className="text-xs text-[#6B7280]">out of 5</span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`h-4 w-4 ${
+                      i < Math.round(avgRating)
+                        ? "fill-[#F59E0B] text-[#F59E0B]"
+                        : "text-[#D1D5DB]"
+                    }`}
+                  />
+                ))}
+                <span className="ml-1 text-xs text-[#6B7280]">
+                  ({reviewCount} reviews)
                 </span>
               </div>
+            </div>
 
-              {reviews.length === 0 ? (
-                <div className="rounded-md border border-[#E5E7EB] bg-white p-6 text-xs text-[#6B7280]">
-                  No written reviews yet. Be the first workshop engineer to share
-                  performance feedback.
-                </div>
-              ) : (
-                reviews.map((review) => (
+            <div className="space-y-1.5">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count = ratingHistogram[star] ?? 0;
+                const pct =
+                  reviews.length > 0
+                    ? Math.round((count / reviews.length) * 100)
+                    : 0;
+                const active = starFilter === star;
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() =>
+                      setStarFilter(active ? "ALL" : star)
+                    }
+                    className={`flex w-full items-center gap-2 rounded px-1.5 py-1 text-xs transition-colors cursor-pointer ${
+                      active ? "bg-[#FFD400]/40 font-bold" : "hover:bg-white"
+                    }`}
+                  >
+                    <span className="w-7 text-left font-mono font-semibold text-[#111827]">
+                      {star}★
+                    </span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E5E7EB]">
+                      <div
+                        className="h-full rounded-full bg-[#F59E0B]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-8 text-right font-mono text-[11px] text-[#6B7280]">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+              {starFilter !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => setStarFilter("ALL")}
+                  className="text-[11px] font-semibold text-[#D97706] hover:underline cursor-pointer"
+                >
+                  Show all ratings
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right Review List + Submit Review Form */}
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold text-[#111827]">
+                Verified Workshop Reviews
+              </h2>
+              <span className="text-xs text-[#6B7280]">
+                Showing {filteredReviews.length} of {reviews.length} reviews
+              </span>
+            </div>
+
+            {filteredReviews.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[#E5E7EB] p-6 text-center text-xs text-[#6B7280]">
+                No reviews match the selected filter yet. Share your shop-floor
+                machining experience below!
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {filteredReviews.map((review) => (
                   <div
                     key={review.id}
-                    className="rounded-md border border-[#E5E7EB] bg-white p-4"
+                    className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]/60 p-4 space-y-2"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#111827]">
-                        {review.userName}
-                      </span>
-                      {review.verifiedPurchase && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#065F46]">
-                          <ShieldCheck className="h-3 w-3" />
-                          Verified Buyer
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[#111827]">
+                          {review.userName}
                         </span>
-                      )}
+                        {review.verifiedPurchase && (
+                          <span className="inline-flex items-center gap-1 rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-bold text-[#065F46]">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Verified Buyer
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[#6B7280]">
+                        {new Date(review.createdAt).toLocaleDateString("en-IN")}
+                      </span>
                     </div>
-                    <div className="my-1.5 flex text-[#F59E0B]">
-                      {Array.from({ length: 5 }).map((_, idx) => (
+                    <div className="flex items-center gap-0.5 text-[#F59E0B]">
+                      {Array.from({ length: 5 }).map((_, i) => (
                         <Star
-                          key={idx}
+                          key={i}
                           className={`h-3.5 w-3.5 ${
-                            idx < review.rating
-                              ? "fill-[#F59E0B] text-[#F59E0B]"
-                              : "fill-transparent text-[#D1D5DB]"
+                            i < review.rating
+                              ? "fill-[#F59E0B]"
+                              : "text-[#D1D5DB]"
                           }`}
                         />
                       ))}
                     </div>
-                    <p className="text-xs leading-relaxed text-[#4B5563]">
+                    <p className="text-xs sm:text-sm text-[#374151]">
                       {review.comment}
                     </p>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
 
-            {/* Write a Review Form */}
-            <div className="lg:col-span-5">
-              <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-4">
-                <h3 className="text-sm font-bold text-[#111827]">
-                  Write a Product Review
-                </h3>
-                <form
-                  onSubmit={(e) => void handleReviewSubmit(e)}
-                  className="space-y-3"
-                >
-                  <div className="space-y-1">
-                    <Label htmlFor="reviewUserName">Your Name / Workshop</Label>
-                    <Input
-                      id="reviewUserName"
-                      required
-                      value={userName}
-                      onChange={(e) => setUserName(e.target.value)}
-                      placeholder="e.g. Amit Verma (Precision Gears)"
-                      className="bg-white text-xs"
-                    />
-                  </div>
+            {/* Review Submission Form */}
+            <form
+              onSubmit={handleSubmitReview}
+              className="rounded-xl border border-[#E5E7EB] bg-[#FAF6E8]/40 p-4 space-y-3"
+            >
+              <h3 className="flex items-center gap-2 text-sm font-bold text-[#111827]">
+                <MessageSquarePlus className="h-4 w-4 text-[#D97706]" />
+                Write a Machining Review
+              </h3>
 
-                  <div className="space-y-1">
-                    <Label>Rating</Label>
-                    <div className="flex items-center gap-1.5">
-                      {[1, 2, 3, 4, 5].map((starVal) => (
-                        <button
-                          key={starVal}
-                          type="button"
-                          onClick={() => setRating(starVal)}
-                          className="p-1 cursor-pointer"
-                          aria-label={`Rate ${starVal} stars`}
-                        >
-                          <Star
-                            className={`h-5 w-5 ${
-                              starVal <= rating
-                                ? "fill-[#F59E0B] text-[#F59E0B]"
-                                : "fill-transparent text-[#D1D5DB]"
-                            }`}
-                          />
-                        </button>
-                      ))}
-                      <span className="ml-1 text-xs font-semibold text-[#111827]">
-                        {rating}/5
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="reviewComment">
-                      Machining Feedback &amp; Finish Notes
-                    </Label>
-                    <textarea
-                      id="reviewComment"
-                      required
-                      rows={3}
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      placeholder="Share tool life, runout accuracy, or surface finish results..."
-                      className="w-full rounded-md border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
-                    />
-                  </div>
-
-                  {feedback && (
-                    <p
-                      className={`flex items-center gap-1.5 text-xs font-medium ${
-                        feedback.ok ? "text-[#065F46]" : "text-[#991B1B]"
-                      }`}
-                    >
-                      {feedback.ok && <CheckCircle2 className="h-4 w-4" />}
-                      {feedback.text}
-                    </p>
-                  )}
-
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={submitting}
-                    className="w-full"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                    Your Name / Workshop
+                  </label>
+                  <Input
+                    required
+                    value={reviewerName}
+                    onChange={(e) => setReviewerName(e.target.value)}
+                    placeholder="e.g. Suresh CNC Works"
+                    className="h-9 bg-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                    Star Rating
+                  </label>
+                  <select
+                    value={reviewRating}
+                    onChange={(e) => setReviewRating(Number(e.target.value))}
+                    className="h-9 w-full rounded-md border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#111827]"
                   >
-                    {submitting ? "Submitting Review..." : "Submit Review"}
-                  </Button>
-                </form>
+                    <option value={5}>5 Stars — Excellent Performance</option>
+                    <option value={4}>4 Stars — Very Good</option>
+                    <option value={3}>3 Stars — Satisfactory</option>
+                    <option value={2}>2 Stars — Subpar</option>
+                    <option value={1}>1 Star — Poor</option>
+                  </select>
+                </div>
               </div>
-            </div>
-          </div>
-        </TabsContent>
-      </Tabs>
 
-      {/* Direct anchor section so #reviews always jumps directly to Customer Reviews */}
-      <div id="reviews" className="mt-8 rounded-md border border-[#E5E7EB] bg-white p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#111827]">
-            Verified Customer Reviews ({reviewCount})
-          </h2>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setActiveTab("reviews")}
-          >
-            Write a Review
-          </Button>
-        </div>
-        {reviews.length === 0 ? (
-          <p className="text-xs text-[#6B7280]">
-            No reviews submitted yet. Click &ldquo;Write a Review&rdquo; above to add the first workshop review.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {reviews.map((review) => (
-              <div
-                key={`summary-${review.id}`}
-                className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#111827]">
-                    {review.userName}
-                  </span>
-                  {review.verifiedPurchase && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#065F46]">
-                      <ShieldCheck className="h-3 w-3" />
-                      Verified Purchase
-                    </span>
-                  )}
-                </div>
-                <div className="my-1 flex text-[#F59E0B]">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Star
-                      key={idx}
-                      className={`h-3.5 w-3.5 ${
-                        idx < review.rating
-                          ? "fill-[#F59E0B] text-[#F59E0B]"
-                          : "fill-transparent text-[#D1D5DB]"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <p className="text-xs text-[#4B5563]">{review.comment}</p>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#374151]">
+                  Tool Life, Surface Finish &amp; Machining Notes
+                </label>
+                <textarea
+                  required
+                  minLength={5}
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Share RPM, material machined (SS316, EN24, Aluminium), and insert life..."
+                  className="w-full rounded-md border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
+                />
               </div>
-            ))}
+
+              {feedback && (
+                <p
+                  className={`text-xs font-medium ${
+                    feedback.type === "ok" ? "text-[#065F46]" : "text-[#991B1B]"
+                  }`}
+                >
+                  {feedback.text}
+                </p>
+              )}
+
+              <Button type="submit" disabled={submitting} size="sm">
+                {submitting ? "Posting..." : "Submit Review"}
+              </Button>
+            </form>
           </div>
-        )}
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { safeJsonParse } from "@/lib/format";
+import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 
 const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(100),
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     const results = products.map((product) => {
       const images = safeJsonParse<string[]>(product.imagesJson, []);
       const thumbnail =
-        images[0] ?? "/images/tools/er32-precision-collet.svg";
+        images[0] ?? DEFAULT_PRODUCT_IMAGE;
       const minPrice =
         product.variants.length > 0
           ? Math.min(...product.variants.map((v) => v.price))

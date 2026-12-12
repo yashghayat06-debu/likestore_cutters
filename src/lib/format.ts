@@ -1,10 +1,18 @@
+import {
+  DEFAULT_SHIPPING_CONFIG,
+  type ShippingConfig,
+} from "@/lib/gst";
+
 const inrFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
+export const DEFAULT_PRODUCT_IMAGE =
+  "/images/categories/machine-tools-accessories.svg";
+
 /**
- * Formats an amount in Indian Rupees matching Jaibros storefront conventions: `₹ 4,825.00`.
+ * Formats an amount in Indian Rupees: `₹ 4,825.00`.
  */
 export function formatINR(amount: number): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
@@ -19,39 +27,44 @@ export interface ShippingQuote {
 }
 
 /**
- * Deterministic tiered shipping calculation per AGENTS.md:
+ * Deterministic tiered shipping calculation:
  * - Subtotal <= ₹500.00 -> ₹100.00 Standard Shipping
  * - Subtotal > ₹500.00 and <= ₹2,000.00 -> ₹50.00 Standard Shipping
  * - Subtotal > ₹2,000.00 -> ₹0.00 Free Expedited Shipping
  */
-export function calculateShipping(subtotal: number): ShippingQuote {
+export function calculateShipping(
+  subtotal: number,
+  config: ShippingConfig = DEFAULT_SHIPPING_CONFIG
+): ShippingQuote {
   if (subtotal <= 0) {
     return {
       fee: 0,
-      label: "Standard Shipping",
+      label: config.standardLabel,
       isFree: false,
-      nextTierRemaining: 2000.01,
+      nextTierRemaining: Number((config.freeThreshold + 0.01).toFixed(2)),
     };
   }
-  if (subtotal <= 500) {
+  if (subtotal <= config.tier1Max) {
     return {
-      fee: 100,
-      label: "Standard Shipping",
+      fee: config.baseFeeUnder500,
+      label: config.standardLabel,
       isFree: false,
-      nextTierRemaining: Number((500.01 - subtotal).toFixed(2)),
+      nextTierRemaining: Number((config.tier1Max + 0.01 - subtotal).toFixed(2)),
     };
   }
-  if (subtotal <= 2000) {
+  if (subtotal <= config.freeThreshold) {
     return {
-      fee: 50,
-      label: "Standard Shipping",
+      fee: config.midTierFee,
+      label: config.standardLabel,
       isFree: false,
-      nextTierRemaining: Number((2000.01 - subtotal).toFixed(2)),
+      nextTierRemaining: Number(
+        (config.freeThreshold + 0.01 - subtotal).toFixed(2)
+      ),
     };
   }
   return {
     fee: 0,
-    label: "Free Expedited Shipping",
+    label: config.freeLabel,
     isFree: true,
     nextTierRemaining: null,
   };
@@ -69,9 +82,6 @@ export function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-/**
- * Computes CGST/SGST (intra-state) or IGST (inter-state) from a tax-exclusive or taxable base.
- */
 export function calculateGstBreakdown(
   taxableAmount: number,
   gstRate = 18,
@@ -159,9 +169,6 @@ function threeDigitsToWords(n: number): string {
   return parts.join(" ");
 }
 
-/**
- * Converts an INR amount into Indian numbering system words (Crores/Lakhs/Thousands).
- */
 export function amountInWordsINR(amount: number): string {
   const safe = Math.max(0, Math.round(amount * 100) / 100);
   const rupees = Math.floor(safe);

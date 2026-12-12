@@ -15,7 +15,8 @@ import {
   Mail,
   Sparkles,
   User,
-  ShieldCheck,
+  Heart,
+  BookOpen,
 } from "lucide-react";
 import {
   Sheet,
@@ -64,9 +65,9 @@ export function MobileNavDrawer({
       }}
     >
       <SheetContent side="left" className="w-full max-w-xs p-0">
-        <SheetHeader className="bg-[#0F2942] pr-10 text-white">
-          <SheetTitle className="text-left text-white">
-            LIKESTORE CUTTERS Menu
+        <SheetHeader className="bg-[#FFD400] pr-10 text-[#111827]">
+          <SheetTitle className="text-left font-black text-[#111827]">
+            LIKESTORE CUTTERS
           </SheetTitle>
         </SheetHeader>
 
@@ -76,10 +77,10 @@ export function MobileNavDrawer({
               <button
                 type="button"
                 onClick={() => setView({ level: "shop" })}
-                className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-semibold text-[#111827] hover:bg-[#F9FAFB] cursor-pointer"
+                className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-bold text-[#111827] hover:bg-[#FAF6E8] cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
-                  <Layers className="h-4 w-4 text-[#0F2942]" />
+                  <Layers className="h-4 w-4 text-[#111827]" />
                   Shop by Category
                 </span>
                 <ChevronRight className="h-4 w-4 text-[#6B7280]" />
@@ -88,10 +89,10 @@ export function MobileNavDrawer({
               <button
                 type="button"
                 onClick={() => setView({ level: "brands" })}
-                className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-semibold text-[#111827] hover:bg-[#F9FAFB] cursor-pointer"
+                className="flex w-full items-center justify-between px-4 py-3.5 text-sm font-bold text-[#111827] hover:bg-[#FAF6E8] cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
-                  <Tag className="h-4 w-4 text-[#0F2942]" />
+                  <Tag className="h-4 w-4 text-[#111827]" />
                   Brands (A–Z)
                 </span>
                 <ChevronRight className="h-4 w-4 text-[#6B7280]" />
@@ -110,7 +111,7 @@ export function MobileNavDrawer({
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <Factory className="h-4 w-4 text-[#0F2942]" />
+                <Factory className="h-4 w-4 text-[#111827]" />
                 Wholesale RFQ
               </Link>
               <Link
@@ -118,15 +119,23 @@ export function MobileNavDrawer({
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <Sparkles className="h-4 w-4 text-[#F59E0B]" />
+                <Sparkles className="h-4 w-4 text-[#D97706]" />
                 New Arrivals
+              </Link>
+              <Link
+                href="/wishlist"
+                onClick={closeAndReset}
+                className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
+              >
+                <Heart className="h-4 w-4 text-[#111827]" />
+                Saved Wishlist
               </Link>
               <Link
                 href="/shipping-fee"
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <Truck className="h-4 w-4 text-[#0F2942]" />
+                <Truck className="h-4 w-4 text-[#111827]" />
                 Delivery &amp; Shipping Fee
               </Link>
               <Link
@@ -134,15 +143,23 @@ export function MobileNavDrawer({
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <PackageSearch className="h-4 w-4 text-[#0F2942]" />
+                <PackageSearch className="h-4 w-4 text-[#111827]" />
                 Track your Order
+              </Link>
+              <Link
+                href="/blog"
+                onClick={closeAndReset}
+                className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
+              >
+                <BookOpen className="h-4 w-4 text-[#111827]" />
+                CNC Tech Guides
               </Link>
               <Link
                 href="/about-us"
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <Info className="h-4 w-4 text-[#0F2942]" />
+                <Info className="h-4 w-4 text-[#111827]" />
                 About Us
               </Link>
               <Link
@@ -150,7 +167,7 @@ export function MobileNavDrawer({
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <Mail className="h-4 w-4 text-[#0F2942]" />
+                <Mail className="h-4 w-4 text-[#111827]" />
                 Contact Us
               </Link>
               <Link
@@ -158,20 +175,12 @@ export function MobileNavDrawer({
                 onClick={closeAndReset}
                 className="flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
               >
-                <User className="h-4 w-4 text-[#0F2942]" />
+                <User className="h-4 w-4 text-[#111827]" />
                 {userName ? `Account (${userName})` : "Customer Login / Register"}
-              </Link>
-              <Link
-                href="/admin/login"
-                onClick={closeAndReset}
-                className="flex items-center gap-2.5 px-4 py-3 text-xs font-semibold text-[#4B5563] hover:bg-[#F9FAFB]"
-              >
-                <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
-                Admin Portal Login
               </Link>
               <a
                 href="tel:+911145008800"
-                className="flex items-center gap-2.5 bg-[#F9FAFB] px-4 py-3.5 text-sm font-semibold text-[#0F2942]"
+                className="flex items-center gap-2.5 bg-[#FAF6E8] px-4 py-3.5 text-sm font-bold text-[#111827]"
               >
                 <PhoneCall className="h-4 w-4" />
                 Call us: +91-11-4500-8800
@@ -184,7 +193,7 @@ export function MobileNavDrawer({
               <button
                 type="button"
                 onClick={() => setView({ level: "root" })}
-                className="flex w-full items-center gap-2 bg-[#F9FAFB] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#0F2942] cursor-pointer"
+                className="flex w-full items-center gap-2 bg-[#FAF6E8] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#111827] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back to Menu
@@ -218,7 +227,7 @@ export function MobileNavDrawer({
               <button
                 type="button"
                 onClick={() => setView({ level: "shop" })}
-                className="flex w-full items-center gap-2 bg-[#F9FAFB] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#0F2942] cursor-pointer"
+                className="flex w-full items-center gap-2 bg-[#FAF6E8] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#111827] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back to Shop ({view.category.name})
@@ -226,7 +235,7 @@ export function MobileNavDrawer({
               <Link
                 href={`/collections/${view.category.slug}`}
                 onClick={closeAndReset}
-                className="block bg-[#EFF6FF] px-4 py-3 text-xs font-bold text-[#0F2942]"
+                className="block bg-[#FFFDF2] px-4 py-3 text-xs font-bold text-[#111827]"
               >
                 Go to {view.category.name} →
               </Link>
@@ -248,7 +257,7 @@ export function MobileNavDrawer({
               <button
                 type="button"
                 onClick={() => setView({ level: "root" })}
-                className="flex w-full items-center gap-2 bg-[#F9FAFB] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#0F2942] cursor-pointer"
+                className="flex w-full items-center gap-2 bg-[#FAF6E8] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#111827] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back to Menu
@@ -256,7 +265,7 @@ export function MobileNavDrawer({
               <Link
                 href="/brands"
                 onClick={closeAndReset}
-                className="block bg-[#EFF6FF] px-4 py-3 text-xs font-bold text-[#0F2942]"
+                className="block bg-[#FFFDF2] px-4 py-3 text-xs font-bold text-[#111827]"
               >
                 View All Brands Directory (A–Z) →
               </Link>

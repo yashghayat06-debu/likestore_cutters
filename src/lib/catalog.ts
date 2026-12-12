@@ -14,6 +14,7 @@ const productCardSelect = {
   hsnCode: true,
   gstRate: true,
   imagesJson: true,
+  documentsJson: true,
   isNewArrival: true,
   isFeatured: true,
   rating: true,

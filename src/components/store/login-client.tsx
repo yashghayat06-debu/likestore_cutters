@@ -2,22 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
-  Smartphone,
-  Mail,
-  UserPlus,
-  CheckCircle2,
-  ShieldCheck,
-  KeyRound,
   ArrowRight,
-  LogOut,
+  Building2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Smartphone,
+  UserCheck,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface LoginClientProps {
   redirectTo: string;
@@ -26,509 +28,589 @@ interface LoginClientProps {
 
 export function LoginClient({
   redirectTo,
-  adminNotice = null,
+  adminNotice,
 }: LoginClientProps) {
-  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"login" | "register">("login");
+
+  // Email/Mobile + Password Login state
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
 
   // Mobile OTP state
+  const [showOtpPanel, setShowOtpPanel] = useState(false);
   const [otpPhone, setOtpPhone] = useState("");
   const [otpCode, setOtpCode] = useState("");
-  const [otpStep, setOtpStep] = useState<"phone" | "verify">("phone");
-  const [demoOtpToast, setDemoOtpToast] = useState<string | null>(null);
-  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpInfo, setOtpInfo] = useState<string | null>(null);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
 
-  // Email Password Login state
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
+  // Registration state
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPassword, setRegConfirmPassword] = useState("");
+  const [showRegPw, setShowRegPw] = useState(false);
+  const [regCompany, setRegCompany] = useState("");
+  const [regGstin, setRegGstin] = useState("");
 
-  // Register state
-  const [regForm, setRegForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    companyName: "",
-    gstin: "",
-  });
-  const [regLoading, setRegLoading] = useState(false);
-
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adminSwitchBusy, setAdminSwitchBusy] = useState(false);
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          password,
+          portal: "CUSTOMER",
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+
+      if (!res.ok) {
+        setError(json.error ?? "Invalid email/mobile or password");
+        setLoading(false);
+        return;
+      }
+
+      window.location.href = redirectTo;
+    } catch {
+      setError("Network error signing in. Please try again.");
+      setLoading(false);
+    }
+  };
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
     setError(null);
-    setOtpLoading(true);
+    setOtpInfo(null);
+    setDevOtpHint(null);
+
     try {
       const res = await fetch("/api/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: otpPhone }),
       });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        demoOtp?: string;
+      const json = (await res.json()) as {
         error?: string;
+        message?: string;
+        devOtpPreview?: string;
       };
-      if (!res.ok || !data.ok) {
-        setError(data.error ?? "Failed to send OTP");
-      } else {
-        setOtpStep("verify");
-        setDemoOtpToast(data.demoOtp ?? null);
+      if (!res.ok) {
+        setError(json.error ?? "Failed to send OTP");
+        setLoading(false);
+        return;
       }
+
+      setOtpSent(true);
+      setOtpInfo(json.message ?? "6-digit OTP generated.");
+      if (json.devOtpPreview) {
+        setDevOtpHint(json.devOtpPreview);
+      }
+      setLoading(false);
     } catch {
-      setError("Network error while requesting OTP");
-    } finally {
-      setOtpLoading(false);
+      setError("Unable to send OTP right now.");
+      setLoading(false);
     }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
     setError(null);
-    setOtpLoading(true);
+
     try {
       const res = await fetch("/api/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: otpPhone, code: otpCode }),
       });
-      const data = (await res.json()) as { error?: string };
+      const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Invalid OTP code");
-      } else {
-        router.push(redirectTo);
-        router.refresh();
+        setError(json.error ?? "Invalid or expired OTP");
+        setLoading(false);
+        return;
       }
-    } catch {
-      setError("Network error while verifying OTP");
-    } finally {
-      setOtpLoading(false);
-    }
-  };
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoginLoading(true);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, portal: "CUSTOMER" }),
-      });
-      const data = (await res.json()) as {
-        error?: string;
-        user?: { role?: string };
-      };
-      if (!res.ok) {
-        setError(data.error ?? "Invalid login credentials");
-      } else {
-        router.push(redirectTo);
-        router.refresh();
-      }
+      window.location.href = redirectTo;
     } catch {
-      setError("Network error during sign in");
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
-  const handleSignOutAdmin = async () => {
-    setSigningOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.refresh();
-    } finally {
-      setSigningOut(false);
+      setError("Network error verifying OTP.");
+      setLoading(false);
     }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setRegLoading(true);
+
+    if (regPassword !== regConfirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(regForm),
+        body: JSON.stringify({
+          name: regName.trim(),
+          email: regEmail.trim(),
+          phone: regPhone.trim(),
+          password: regPassword,
+          confirmPassword: regConfirmPassword,
+          companyName: regCompany.trim() || undefined,
+          gstin: regGstin.trim() || undefined,
+        }),
       });
-      const data = (await res.json()) as { error?: string };
+      const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Registration failed");
-      } else {
-        router.push(redirectTo);
-        router.refresh();
+        setError(json.error ?? "Registration failed");
+        setLoading(false);
+        return;
       }
+
+      window.location.href = redirectTo;
     } catch {
-      setError("Network error during registration");
-    } finally {
-      setRegLoading(false);
+      setError("Network error creating account.");
+      setLoading(false);
     }
   };
 
+  const handleSignOutAdminForCustomer = async () => {
+    setAdminSwitchBusy(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.reload();
+  };
+
   return (
-    <div className="bg-[#F9FAFB] py-5 sm:py-10">
-      <div className="mx-auto max-w-lg px-3 sm:px-4">
-        <Card>
-          <CardHeader className="border-b border-[#E5E7EB]">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <ShieldCheck className="h-5 w-5 text-[#0F2942]" />
-              Customer Sign In &amp; B2B/B2C Registration
-            </CardTitle>
-            <p className="text-xs text-[#6B7280]">
-              Sign in with Mobile OTP, email &amp; password, or create a new buyer account.
+    <div className="bg-[#FAF6E8]/40 py-8 sm:py-12">
+      <div className="mx-auto max-w-5xl px-4">
+        {adminNotice && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] px-4 py-3 text-xs text-[#92400E]">
+            <div className="flex items-center gap-2 font-medium">
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>{adminNotice}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="dark" asChild>
+                <Link href="/admin">Open Admin Dashboard</Link>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={adminSwitchBusy}
+                onClick={handleSignOutAdminForCustomer}
+              >
+                {adminSwitchBusy ? "Signing out..." : "Switch Account"}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Left Side Benefits */}
+          <div className="space-y-5 lg:col-span-5">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD400] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#111827]">
+              <UserCheck className="h-3.5 w-3.5" />
+              Likestore Cutters Customer Account
+            </div>
+
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#111827] sm:text-3xl">
+              Manage Orders, GSTIN Billing &amp; Saved Tooling Addresses
+            </h1>
+
+            <p className="text-sm leading-relaxed text-[#4B5563]">
+              Sign in with your email, mobile number, or 6-digit SMS OTP to
+              track dispatch AWBs, download GST Tax Invoices, save favorite
+              cutters to your wishlist, and reorder CNC consumables in one
+              click.
             </p>
-          </CardHeader>
 
-          <CardContent className="pt-4 sm:pt-5">
-            {adminNotice && (
-              <div className="mb-4 space-y-2 rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E]">
-                <p className="font-medium">{adminNotice}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    asChild
-                    className="h-7 bg-[#0F2942] px-2.5 text-[11px] text-white hover:bg-[#16324F]"
-                  >
-                    <Link href="/admin">Open Admin Portal</Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={signingOut}
-                    onClick={() => void handleSignOutAdmin()}
-                    className="h-7 border-[#92400E]/30 bg-white px-2.5 text-[11px] text-[#92400E] hover:bg-[#FFFBEB]"
-                  >
-                    <LogOut className="h-3 w-3" />
-                    {signingOut ? "Signing out..." : "Sign out"}
-                  </Button>
-                </div>
-              </div>
-            )}
+            <div className="space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-4 text-xs text-[#374151]">
+              <p className="flex items-center gap-2 font-bold text-[#111827]">
+                <Building2 className="h-4 w-4 text-[#D97706]" />
+                B2B Workshop &amp; Procurement Advantages
+              </p>
+              <ul className="list-disc space-y-1.5 pl-4 text-[#4B5563]">
+                <li>
+                  Store company name &amp; 15-character GSTIN for 18% Input Tax
+                  Credit invoicing
+                </li>
+                <li>Save multiple factory gate &amp; toolroom addresses</li>
+                <li>One-click reorder from prior purchases &amp; wishlists</li>
+                <li>Track AWB courier status across India</li>
+              </ul>
+            </div>
 
-            {error && (
-              <div className="mb-4 rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
-                {error}
-              </div>
-            )}
-
-            <Tabs
-              defaultValue="otp"
-              onValueChange={() => {
-                setError(null);
-              }}
-            >
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="otp" className="px-1.5 sm:px-3 text-[11px] sm:text-xs gap-1 sm:gap-1.5">
-                  <Smartphone className="h-3.5 w-3.5 shrink-0" />
-                  <span>Mobile OTP</span>
-                </TabsTrigger>
-                <TabsTrigger value="email" className="px-1.5 sm:px-3 text-[11px] sm:text-xs gap-1 sm:gap-1.5">
-                  <Mail className="h-3.5 w-3.5 shrink-0" />
-                  <span>Email Login</span>
-                </TabsTrigger>
-                <TabsTrigger value="register" className="px-1.5 sm:px-3 text-[11px] sm:text-xs gap-1 sm:gap-1.5">
-                  <UserPlus className="h-3.5 w-3.5 shrink-0" />
-                  <span>Register</span>
-                </TabsTrigger>
-              </TabsList>
-
-              {/* Tab 1: 10-Digit Mobile OTP */}
-              <TabsContent value="otp" className="space-y-4 pt-3">
-                {otpStep === "phone" ? (
-                  <form
-                    onSubmit={(e) => void handleRequestOtp(e)}
-                    className="space-y-4"
-                  >
-                    <div className="space-y-1.5">
-                      <Label htmlFor="otpPhone">10-Digit Indian Mobile Number</Label>
-                      <div className="flex">
-                        <span className="inline-flex items-center rounded-l-md border border-r-0 border-[#E5E7EB] bg-[#F9FAFB] px-3 font-mono text-xs font-semibold text-[#4B5563]">
-                          +91
-                        </span>
-                        <Input
-                          id="otpPhone"
-                          type="tel"
-                          required
-                          maxLength={10}
-                          value={otpPhone}
-                          onChange={(e) =>
-                            setOtpPhone(e.target.value.replace(/\D/g, ""))
-                          }
-                          placeholder="9811000002"
-                          className="rounded-l-none font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6B7280]">
-                      <span>Quick Demo Mobile:</span>
-                      <button
-                        type="button"
-                        onClick={() => setOtpPhone("9811000002")}
-                        className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2 py-0.5 font-mono text-[#0F2942] hover:bg-white cursor-pointer"
-                      >
-                        9811000002 (Rajesh Sharma)
-                      </button>
-                    </div>
-
-                    <Button
-                      type="submit"
-                      disabled={otpLoading}
-                      className="w-full"
-                    >
-                      {otpLoading ? "Sending OTP..." : "Send 6-Digit OTP"}
-                    </Button>
-                  </form>
-                ) : (
-                  <form
-                    onSubmit={(e) => void handleVerifyOtp(e)}
-                    className="space-y-4"
-                  >
-                    {demoOtpToast && (
-                      <div className="flex items-center justify-between gap-2 rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E]">
-                        <div className="flex items-center gap-2">
-                          <KeyRound className="h-4 w-4 shrink-0" />
-                          <span>
-                            Dev OTP for +91-{otpPhone}:{" "}
-                            <strong className="font-mono text-sm">
-                              {demoOtpToast}
-                            </strong>
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setOtpCode(demoOtpToast)}
-                          className="rounded border border-[#92400E]/30 bg-white px-2 py-0.5 text-[11px] font-bold text-[#92400E] hover:bg-[#FFFBEB] cursor-pointer"
-                        >
-                          Fill OTP
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="otpCode">
-                        Enter 6-Digit OTP sent to +91-{otpPhone}
-                      </Label>
-                      <Input
-                        id="otpCode"
-                        type="text"
-                        required
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={(e) =>
-                          setOtpCode(e.target.value.replace(/\D/g, ""))
-                        }
-                        placeholder="6-digit OTP"
-                        className="font-mono tracking-widest text-center text-base"
-                      />
-                    </div>
-
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setOtpStep("phone");
-                          setOtpCode("");
-                          setDemoOtpToast(null);
-                        }}
-                      >
-                        Change Number
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={otpLoading}
-                        className="flex-1"
-                      >
-                        {otpLoading ? "Verifying..." : "Verify & Login"}
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </TabsContent>
-
-              {/* Tab 2: Email & Password Login */}
-              <TabsContent value="email" className="space-y-4 pt-3">
-                <form
-                  onSubmit={(e) => void handleEmailLogin(e)}
-                  className="space-y-4"
-                >
-                  <div className="space-y-1.5">
-                    <Label htmlFor="loginEmail">Email Address</Label>
-                    <Input
-                      id="loginEmail"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="rajesh.sharma@precisioncnc.in"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="loginPassword">Password</Label>
-                    <Input
-                      id="loginPassword"
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-[11px]">
-                    <span className="font-bold text-[#111827]">
-                      Demo Customer Account:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEmail("rajesh.sharma@precisioncnc.in");
-                        setPassword("Customer@123");
-                        setError(null);
-                      }}
-                      className="rounded border border-[#E5E7EB] bg-white px-2.5 py-1 font-mono font-semibold text-[#0F2942] hover:border-[#0F2942] cursor-pointer"
-                    >
-                      Fill Demo Customer
-                    </button>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={loginLoading}
-                    className="w-full"
-                  >
-                    {loginLoading ? "Signing In..." : "Sign In with Password"}
-                  </Button>
-                </form>
-              </TabsContent>
-
-              {/* Tab 3: Register */}
-              <TabsContent value="register" className="space-y-4 pt-3">
-                <form
-                  onSubmit={(e) => void handleRegister(e)}
-                  className="space-y-3"
-                >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="regName">Full Name *</Label>
-                      <Input
-                        id="regName"
-                        required
-                        value={regForm.name}
-                        onChange={(e) =>
-                          setRegForm({ ...regForm, name: e.target.value })
-                        }
-                        placeholder="Vikram Singh"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="regPhone">10-Digit Mobile *</Label>
-                      <Input
-                        id="regPhone"
-                        required
-                        maxLength={10}
-                        value={regForm.phone}
-                        onChange={(e) =>
-                          setRegForm({
-                            ...regForm,
-                            phone: e.target.value.replace(/\D/g, ""),
-                          })
-                        }
-                        placeholder="9811223344"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="regEmail">Email Address *</Label>
-                    <Input
-                      id="regEmail"
-                      type="email"
-                      required
-                      value={regForm.email}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, email: e.target.value })
-                      }
-                      placeholder="buyer@workshop.in"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label htmlFor="regPassword">Password (min 8 chars) *</Label>
-                    <Input
-                      id="regPassword"
-                      type="password"
-                      required
-                      minLength={8}
-                      value={regForm.password}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, password: e.target.value })
-                      }
-                      placeholder="Create a strong password"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="regCompany">Company Name (Optional)</Label>
-                      <Input
-                        id="regCompany"
-                        value={regForm.companyName}
-                        onChange={(e) =>
-                          setRegForm({ ...regForm, companyName: e.target.value })
-                        }
-                        placeholder="Apex CNC Works"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="regGstin">GSTIN (Optional)</Label>
-                      <Input
-                        id="regGstin"
-                        maxLength={15}
-                        value={regForm.gstin}
-                        onChange={(e) =>
-                          setRegForm({
-                            ...regForm,
-                            gstin: e.target.value.toUpperCase(),
-                          })
-                        }
-                        placeholder="07AABCP5678M1Z2"
-                        className="font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={regLoading}
-                    className="w-full"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    {regLoading ? "Creating Account..." : "Create Account"}
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3.5 text-xs">
-              <span className="text-[#6B7280]">Store Administrator?</span>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 text-xs text-[#4B5563]">
+              <span className="font-semibold text-[#111827]">
+                Likestore Cutters Staff?{" "}
+              </span>
               <Link
                 href="/admin/login"
-                className="inline-flex items-center gap-1 font-semibold text-[#0F2942] hover:underline"
+                className="inline-flex items-center gap-1 font-bold text-[#111827] underline hover:text-[#D97706]"
               >
-                Go to Admin Login
-                <ArrowRight className="h-3.5 w-3.5" />
+                Go to Admin Operations Portal
+                <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+
+          {/* Right Auth Tabs */}
+          <div className="lg:col-span-7">
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader className="border-b border-[#E5E7EB] bg-white pb-4">
+                <CardTitle className="text-lg font-extrabold text-[#111827]">
+                  {activeTab === "login"
+                    ? "Sign In to Likestore Cutters"
+                    : "Create Customer / B2B Account"}
+                </CardTitle>
+              </CardHeader>
+
+              <CardContent className="pt-5">
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(v) => {
+                    setActiveTab(v as "login" | "register");
+                    setError(null);
+                  }}
+                >
+                  <TabsList className="mb-5 grid w-full grid-cols-2">
+                    <TabsTrigger value="login">Sign In</TabsTrigger>
+                    <TabsTrigger value="register">Create Account</TabsTrigger>
+                  </TabsList>
+
+                  {error && (
+                    <div className="mb-4 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#991B1B]">
+                      {error}
+                    </div>
+                  )}
+
+                  {/* Sign In Tab */}
+                  <TabsContent value="login" className="space-y-5">
+                    <form onSubmit={handlePasswordLogin} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="loginIdentifier">
+                          Email Address or Mobile Number
+                        </Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
+                          <Input
+                            id="loginIdentifier"
+                            type="text"
+                            required
+                            value={identifier}
+                            onChange={(e) => setIdentifier(e.target.value)}
+                            placeholder="name@company.in or 9811000001"
+                            className="pl-9"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="loginPassword">Password</Label>
+                          <Link
+                            href="/forgot-password"
+                            className="text-xs font-semibold text-[#D97706] hover:underline"
+                          >
+                            Forgot password?
+                          </Link>
+                        </div>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
+                          <Input
+                            id="loginPassword"
+                            type={showLoginPw ? "text" : "password"}
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Enter your password"
+                            className="pl-9 pr-9"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPw((v) => !v)}
+                            aria-label="Toggle password visibility"
+                            className="absolute right-2.5 top-2.5 text-[#6B7280] hover:text-[#111827] cursor-pointer"
+                          >
+                            {showLoginPw ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="h-11 w-full text-sm font-bold"
+                      >
+                        {loading ? "Signing in..." : "Sign In"}
+                      </Button>
+                    </form>
+
+                    {/* Mobile OTP Collapsible Flow */}
+                    <div className="border-t border-[#E5E7EB] pt-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowOtpPanel((v) => !v);
+                          setError(null);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#FAF6E8]/70 px-3.5 py-2.5 text-xs font-bold text-[#111827] hover:border-[#FFD400] cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Smartphone className="h-4 w-4 text-[#D97706]" />
+                          Prefer Passwordless Mobile OTP Sign In?
+                        </span>
+                        <span className="text-[#D97706]">
+                          {showOtpPanel ? "Hide" : "Use OTP →"}
+                        </span>
+                      </button>
+
+                      {showOtpPanel && (
+                        <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-3">
+                          {!otpSent ? (
+                            <form
+                              onSubmit={handleRequestOtp}
+                              className="space-y-3"
+                            >
+                              <div className="space-y-1">
+                                <Label htmlFor="otpPhone">
+                                  10-Digit Indian Mobile Number
+                                </Label>
+                                <div className="relative">
+                                  <Phone className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
+                                  <Input
+                                    id="otpPhone"
+                                    type="tel"
+                                    required
+                                    value={otpPhone}
+                                    onChange={(e) => setOtpPhone(e.target.value)}
+                                    placeholder="9811000001"
+                                    className="bg-white pl-9"
+                                  />
+                                </div>
+                              </div>
+                              <Button
+                                type="submit"
+                                variant="dark"
+                                size="sm"
+                                disabled={loading}
+                                className="w-full"
+                              >
+                                {loading ? "Requesting OTP..." : "Send 6-Digit OTP"}
+                              </Button>
+                            </form>
+                          ) : (
+                            <form
+                              onSubmit={handleVerifyOtp}
+                              className="space-y-3"
+                            >
+                              {otpInfo && (
+                                <p className="text-xs font-medium text-[#065F46]">
+                                  {otpInfo}
+                                </p>
+                              )}
+                              {devOtpHint && (
+                                <p className="rounded border border-[#F59E0B] bg-[#FEF3C7] px-2.5 py-1.5 font-mono text-xs font-bold text-[#92400E]">
+                                  Local Dev OTP: {devOtpHint}
+                                </p>
+                              )}
+                              <div className="space-y-1">
+                                <Label htmlFor="otpCode">
+                                  Enter 6-Digit OTP for +91-{otpPhone}
+                                </Label>
+                                <div className="relative">
+                                  <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
+                                  <Input
+                                    id="otpCode"
+                                    type="text"
+                                    maxLength={6}
+                                    required
+                                    value={otpCode}
+                                    onChange={(e) =>
+                                      setOtpCode(e.target.value.replace(/\D/g, ""))
+                                    }
+                                    placeholder="6-digit OTP"
+                                    className="bg-white pl-9 font-mono tracking-widest"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="submit"
+                                  disabled={loading}
+                                  className="flex-1"
+                                  size="sm"
+                                >
+                                  {loading ? "Verifying..." : "Verify & Sign In"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setOtpSent(false);
+                                    setOtpCode("");
+                                    setDevOtpHint(null);
+                                  }}
+                                >
+                                  Change Mobile
+                                </Button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </TabsContent>
+
+                  {/* Registration Tab */}
+                  <TabsContent value="register">
+                    <form onSubmit={handleRegister} className="space-y-3.5">
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label htmlFor="regName">Full Name *</Label>
+                          <Input
+                            id="regName"
+                            required
+                            value={regName}
+                            onChange={(e) => setRegName(e.target.value)}
+                            placeholder="Rajesh Sharma"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="regPhone">Mobile Number *</Label>
+                          <Input
+                            id="regPhone"
+                            type="tel"
+                            required
+                            value={regPhone}
+                            onChange={(e) => setRegPhone(e.target.value)}
+                            placeholder="9811000001"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label htmlFor="regEmail">Email Address *</Label>
+                        <Input
+                          id="regEmail"
+                          type="email"
+                          required
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          placeholder="procurement@company.in"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label htmlFor="regPassword">Password (min 8 chars) *</Label>
+                          <div className="relative">
+                            <Input
+                              id="regPassword"
+                              type={showRegPw ? "text" : "password"}
+                              required
+                              minLength={8}
+                              value={regPassword}
+                              onChange={(e) => setRegPassword(e.target.value)}
+                              placeholder="Min 8 characters"
+                              className="pr-9"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPw((v) => !v)}
+                              aria-label="Toggle registration password visibility"
+                              className="absolute right-2.5 top-2.5 text-[#6B7280] cursor-pointer"
+                            >
+                              {showRegPw ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label htmlFor="regConfirmPassword">
+                            Confirm Password *
+                          </Label>
+                          <Input
+                            id="regConfirmPassword"
+                            type="password"
+                            required
+                            minLength={8}
+                            value={regConfirmPassword}
+                            onChange={(e) => setRegConfirmPassword(e.target.value)}
+                            placeholder="Re-enter password"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3.5 rounded-lg border border-[#E5E7EB] bg-[#FAF6E8]/50 p-3 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label htmlFor="regCompany">
+                            Company Name (Optional B2B)
+                          </Label>
+                          <Input
+                            id="regCompany"
+                            value={regCompany}
+                            onChange={(e) => setRegCompany(e.target.value)}
+                            placeholder="Precision CNC Works Pvt. Ltd."
+                            className="bg-white"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="regGstin">
+                            GSTIN (Optional 15-char)
+                          </Label>
+                          <Input
+                            id="regGstin"
+                            maxLength={15}
+                            value={regGstin}
+                            onChange={(e) =>
+                              setRegGstin(e.target.value.toUpperCase())
+                            }
+                            placeholder="07AABCU9603R1ZM"
+                            className="bg-white font-mono uppercase"
+                          />
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="h-11 w-full text-sm font-bold"
+                      >
+                        {loading
+                          ? "Creating Account..."
+                          : "Create Customer Account"}
+                      </Button>
+                    </form>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

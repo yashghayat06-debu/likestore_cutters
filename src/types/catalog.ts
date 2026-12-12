@@ -29,6 +29,11 @@ export interface ProductVariantSummary {
   stockQty: number;
 }
 
+export interface ProductDocument {
+  name: string;
+  url: string;
+}
+
 export interface ProductCardData {
   id: string;
   title: string;
@@ -38,6 +43,7 @@ export interface ProductCardData {
   hsnCode: string;
   gstRate: number;
   imagesJson: string;
+  documentsJson: string;
   isNewArrival: boolean;
   isFeatured: boolean;
   rating: number;

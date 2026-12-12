@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminProductPayloadSchema } from "@/lib/validators";
 
 export async function GET(request: Request) {
@@ -154,6 +155,7 @@ export async function POST(request: Request) {
         categoryId: data.categoryId,
         specsJson: JSON.stringify(data.specs),
         imagesJson: JSON.stringify(data.images),
+        documentsJson: JSON.stringify(data.documents),
         isNewArrival: data.isNewArrival,
         isFeatured: data.isFeatured,
         variants: {
@@ -179,6 +181,16 @@ export async function POST(request: Request) {
         },
         variants: { orderBy: { price: "asc" } },
       },
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "PRODUCT_CREATE",
+      entityType: "Product",
+      entityId: created.id,
+      details: { title: created.title, slug: created.slug, variants: created.variants.length },
+      request,
     });
 
     return NextResponse.json({ product: created }, { status: 201 });

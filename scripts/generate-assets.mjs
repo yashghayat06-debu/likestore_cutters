@@ -676,7 +676,7 @@ makeBannerSvg(
   "#1E3A5F",
   "DIN 6499B AA GRADE",
   "0.010 Micron ER Collets",
-  "Balanced up to 25,000 RPM for VMC & HMC Spindles"
+  "Balanced up to 25,000 RPM for VMC &amp; HMC Spindles"
 );
 makeBannerSvg(
   "banner-carbide-grades.svg",
@@ -684,7 +684,7 @@ makeBannerSvg(
   "#1F2937",
   "INDEXABLE TOOLING",
   "ISO Carbide Inserts",
-  "TiN, TiAlN & Dual-Tone CVD Grades for Steel, SS & Cast Iron"
+  "TiN, TiAlN &amp; Dual-Tone CVD Grades for Steel, SS &amp; Cast Iron"
 );
 makeBannerSvg(
   "banner-gst-wholesale.svg",
@@ -692,7 +692,7 @@ makeBannerSvg(
   "#0F2942",
   "B2B GST INVOICING",
   "Bulk CNC Shop Orders",
-  "Claim 18% Input Tax Credit & Pan-India Expedited Dispatch"
+  "Claim 18% Input Tax Credit &amp; Pan-India Expedited Dispatch"
 );
 
 console.log(

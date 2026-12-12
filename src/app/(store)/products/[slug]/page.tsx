@@ -6,8 +6,10 @@ import { ProductMediaGallery } from "@/components/store/product-media-gallery";
 import { ProductDetailClient } from "@/components/store/product-detail-client";
 import { ProductBelowFold } from "@/components/store/product-below-fold";
 import { ProductCard } from "@/components/store/product-card";
-import { safeJsonParse } from "@/lib/format";
+import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
+import { getShippingConfig } from "@/lib/store-settings";
+import type { ProductDocument } from "@/types/catalog";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -28,7 +30,7 @@ export async function generateMetadata({
   }
 
   const images = safeJsonParse<string[]>(product.imagesJson, []);
-  const primaryImage = images[0] ?? "/images/tools/er32-precision-collet.svg";
+  const primaryImage = images[0] ?? DEFAULT_PRODUCT_IMAGE;
 
   return {
     title: `${product.title} (${product.brand.name})`,
@@ -49,14 +51,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const relatedProducts = await getRelatedProducts(
-    product.id,
-    product.categoryId,
-    product.category.parentId
-  );
+  const [relatedProducts, shippingConfig] = await Promise.all([
+    getRelatedProducts(product.id, product.categoryId, product.category.parentId),
+    getShippingConfig(),
+  ]);
 
   const images = safeJsonParse<string[]>(product.imagesJson, []);
-  const primaryImage = images[0] ?? "/images/tools/er32-precision-collet.svg";
+  const documents = safeJsonParse<ProductDocument[]>(
+    product.documentsJson,
+    []
+  );
+  const primaryImage = images[0] ?? DEFAULT_PRODUCT_IMAGE;
   const specs = safeJsonParse<Record<string, string>>(product.specsJson, {});
 
   const defaultVariant =
@@ -117,7 +122,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         className="mb-4 sm:mb-6 flex flex-wrap items-center gap-1.5 text-xs text-[#6B7280]"
         aria-label="Breadcrumb"
       >
-        <Link href="/" className="hover:text-[#0F2942]">
+        <Link href="/" className="hover:text-[#111827]">
           Home
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
@@ -125,7 +130,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <>
             <Link
               href={`/collections/${product.category.parent.slug}`}
-              className="hover:text-[#0F2942]"
+              className="hover:text-[#111827]"
             >
               {product.category.parent.name}
             </Link>
@@ -134,7 +139,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         )}
         <Link
           href={`/collections/${product.category.slug}`}
-          className="hover:text-[#0F2942]"
+          className="hover:text-[#111827]"
         >
           {product.category.name}
         </Link>
@@ -147,7 +152,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
       {/* Main 2-Column PDP Layout */}
       <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <ProductMediaGallery images={images} title={product.title} />
+          <ProductMediaGallery
+            images={images}
+            title={product.title}
+            productId={product.id}
+            slug={product.slug}
+          />
         </div>
 
         <div className="lg:col-span-6">
@@ -166,6 +176,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
             rating={product.rating}
             reviewCount={product.reviewCount}
             variants={product.variants}
+            documents={documents}
+            shippingConfig={shippingConfig}
           />
         </div>
       </div>
@@ -180,9 +192,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
         defaultOptionValue={defaultVariant?.optionValue ?? "Standard"}
         description={product.description}
         specs={specs}
+        documents={documents}
         initialReviews={serializedReviews}
         initialRating={product.rating}
         initialReviewCount={product.reviewCount}
+        shippingConfig={shippingConfig}
       />
 
       {/* Related Industrial Tools */}
@@ -199,7 +213,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
             <Link
               href={`/collections/${product.category.slug}`}
-              className="text-xs font-semibold text-[#0F2942] hover:underline"
+              className="text-xs font-semibold text-[#D97706] hover:underline"
             >
               View All →
             </Link>

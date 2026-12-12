@@ -46,7 +46,7 @@ const SheetContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-full bg-white/90 p-1 text-[#111827] shadow-xs transition-opacity hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942] cursor-pointer">
+      <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-full bg-white/90 p-1 text-[#111827] shadow-xs transition-opacity hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#111827] cursor-pointer">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

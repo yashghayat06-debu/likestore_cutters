@@ -17,6 +17,8 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  FileText,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,8 +38,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatINR, safeJsonParse } from "@/lib/format";
+import { DEFAULT_PRODUCT_IMAGE, formatINR, safeJsonParse } from "@/lib/format";
 import { slugifyText } from "@/lib/csv";
+import type { ProductDocument } from "@/types/catalog";
+import type { ExtractedProductDraft } from "@/lib/product-extractor";
 
 export interface AdminVariantItem {
   id: string;
@@ -63,6 +67,7 @@ export interface AdminProductItem {
   categoryId: string;
   specsJson: string;
   imagesJson: string;
+  documentsJson: string;
   isNewArrival: boolean;
   isFeatured: boolean;
   brand: { id: string; name: string; slug: string };
@@ -110,16 +115,18 @@ interface SpecDraft {
   value: string;
 }
 
-const PRESET_TOOL_IMAGES = [
-  { label: "CNMG Turning Insert", url: "/images/tools/cnmg-turning-insert.svg" },
-  { label: "3PKT Milling Insert", url: "/images/tools/3pkt-milling-insert.svg" },
-  { label: "Threading Insert Photo", url: "/images/tools/carbide-threading-insert.jpg" },
-  { label: "16ER/IR Threading Insert", url: "/images/tools/16er-ir-threading-insert.svg" },
-  { label: "ER32 Precision Collet", url: "/images/tools/er32-precision-collet.svg" },
-  { label: "BT40 ER32 Holder", url: "/images/tools/bt40-er32-holder.svg" },
-  { label: "60 HRC Solid Carbide Endmill", url: "/images/tools/endmill-60hrc.svg" },
-  { label: "Insize Digital Caliper", url: "/images/tools/insize-digital-caliper.svg" },
-  { label: "OKS Cutting Oil", url: "/images/tools/oks-cutting-oil.svg" },
+const PRESET_CATEGORY_IMAGES = [
+  { label: "Carbide Insert Icon", url: "/images/categories/carbide-insert.svg" },
+  { label: "Machine Tools & Accessories Icon", url: "/images/categories/machine-tools-accessories.svg" },
+  { label: "Carbide Cutters Icon", url: "/images/categories/carbide-cutters.svg" },
+  { label: "Inserted Cutters Icon", url: "/images/categories/inserted-cutters.svg" },
+  { label: "Drills Icon", url: "/images/categories/drills.svg" },
+  { label: "Measuring Instruments Icon", url: "/images/categories/measuring-instruments.svg" },
+  { label: "Turning Icon", url: "/images/categories/turning.svg" },
+  { label: "HSS Tools Icon", url: "/images/categories/hss-tools.svg" },
+  { label: "Hand Tools Icon", url: "/images/categories/hand-tools.svg" },
+  { label: "Router Tools Icon", url: "/images/categories/router-tools.svg" },
+  { label: "Oils & Cleaners Icon", url: "/images/categories/oils-cleaners.svg" },
 ];
 
 export function ProductsManagerClient({
@@ -160,11 +167,17 @@ export function ProductsManagerClient({
   const [description, setDescription] = useState("");
   const [isNewArrival, setIsNewArrival] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
-  const [images, setImages] = useState<string[]>([
-    "/images/tools/cnmg-turning-insert.svg",
-  ]);
+  const [images, setImages] = useState<string[]>([]);
   const [newImageUrl, setNewImageUrl] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [documents, setDocuments] = useState<ProductDocument[]>([]);
+  const [newPdfName, setNewPdfName] = useState("");
+  const [newPdfUrl, setNewPdfUrl] = useState("");
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [extractingFiles, setExtractingFiles] = useState(false);
+  const [extractionFeedback, setExtractionFeedback] = useState<string | null>(
+    null
+  );
   const [specs, setSpecs] = useState<SpecDraft[]>([
     { key: "Coating", value: "TiAlN PVD" },
     { key: "Application", value: "CNC Turning / Milling" },
@@ -223,7 +236,7 @@ export function ProductsManagerClient({
     setTitle("");
     setSlug("");
     setSkuPrefix("");
-    setVendorTag(defaultBrand ? `${defaultBrand.name} | HMRPL` : "HMRPL");
+    setVendorTag(defaultBrand ? `${defaultBrand.name} | Likestore Cutters` : "Likestore Cutters");
     setHsnCode("82090010");
     setGstRate("18");
     setBrandId(defaultBrand?.id ?? "");
@@ -233,8 +246,12 @@ export function ProductsManagerClient({
     );
     setIsNewArrival(true);
     setIsFeatured(false);
-    setImages(["/images/tools/cnmg-turning-insert.svg"]);
+    setImages([]);
     setNewImageUrl("");
+    setDocuments([]);
+    setNewPdfName("");
+    setNewPdfUrl("");
+    setExtractionFeedback(null);
     setSpecs([
       { key: "Material", value: "Sub-micron Tungsten Carbide" },
       { key: "Coating", value: "TiAlN" },
@@ -259,6 +276,10 @@ export function ProductsManagerClient({
       {}
     );
     const parsedImages = safeJsonParse<string[]>(product.imagesJson, []);
+    const parsedDocs = safeJsonParse<ProductDocument[]>(
+      product.documentsJson,
+      []
+    );
 
     setEditingProductId(product.id);
     setSlugTouched(true);
@@ -273,12 +294,12 @@ export function ProductsManagerClient({
     setDescription(product.description);
     setIsNewArrival(product.isNewArrival);
     setIsFeatured(product.isFeatured);
-    setImages(
-      parsedImages.length > 0
-        ? parsedImages
-        : ["/images/tools/cnmg-turning-insert.svg"]
-    );
+    setImages(parsedImages);
     setNewImageUrl("");
+    setDocuments(parsedDocs);
+    setNewPdfName("");
+    setNewPdfUrl("");
+    setExtractionFeedback(null);
     const specEntries = Object.entries(parsedSpecs).map(([key, value]) => ({
       key,
       value,
@@ -314,9 +335,18 @@ export function ProductsManagerClient({
         method: "POST",
         body: formData,
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        kind?: string;
+        error?: string;
+      };
       if (!res.ok || !data.url) {
         setFormError(data.error ?? "Failed to upload image");
+      } else if (data.kind === "pdf") {
+        setDocuments((prev) => [
+          ...prev,
+          { name: file.name, url: data.url! },
+        ]);
       } else {
         setImages((prev) => [...prev, data.url!]);
       }
@@ -324,6 +354,138 @@ export function ProductsManagerClient({
       setFormError("Network error while uploading image.");
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleUploadPdfFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingPdf(true);
+    setFormError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as {
+        url?: string;
+        kind?: string;
+        fileName?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.url) {
+        setFormError(data.error ?? "Failed to upload PDF datasheet");
+      } else if (data.kind !== "pdf") {
+        setFormError("Please select a valid .pdf file for datasheets.");
+      } else {
+        setDocuments((prev) => [
+          ...prev,
+          { name: data.fileName ?? file.name, url: data.url! },
+        ]);
+      }
+    } catch {
+      setFormError("Network error while uploading PDF.");
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const handleSmartExtractFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setExtractingFiles(true);
+    setFormError(null);
+    setExtractionFeedback(null);
+
+    try {
+      const formData = new FormData();
+      Array.from(fileList).forEach((f) => formData.append("files", f));
+      const res = await fetch("/api/admin/extract-product", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as {
+        uploadedFiles?: Array<{
+          kind: "image" | "pdf";
+          url: string;
+          fileName: string;
+        }>;
+        drafts?: ExtractedProductDraft[];
+        summary?: { notes: string[] };
+        error?: string;
+      };
+
+      if (!res.ok || !data.uploadedFiles) {
+        setFormError(data.error ?? "Failed to upload and extract files");
+        return;
+      }
+
+      const newImgs = data.uploadedFiles
+        .filter((f) => f.kind === "image")
+        .map((f) => f.url);
+      const newPdfs = data.uploadedFiles
+        .filter((f) => f.kind === "pdf")
+        .map((f) => ({ name: f.fileName, url: f.url }));
+
+      if (newImgs.length > 0) {
+        setImages((prev) =>
+          Array.from(new Set([...prev, ...newImgs]))
+        );
+      }
+      if (newPdfs.length > 0) {
+        setDocuments((prev) => {
+          const existing = new Set(prev.map((d) => d.url));
+          return [
+            ...prev,
+            ...newPdfs.filter((d) => !existing.has(d.url)),
+          ];
+        });
+      }
+
+      const primaryDraft = data.drafts?.[0];
+      if (primaryDraft && !editingProductId) {
+        if (!title.trim()) setTitle(primaryDraft.title);
+        if (!slug.trim()) setSlug(primaryDraft.slug);
+        if (!skuPrefix.trim()) setSkuPrefix(primaryDraft.skuPrefix);
+        if (primaryDraft.brandId) setBrandId(primaryDraft.brandId);
+        if (primaryDraft.categoryId) setCategoryId(primaryDraft.categoryId);
+        setVendorTag(primaryDraft.vendorTag);
+        setHsnCode(primaryDraft.hsnCode);
+        setGstRate(String(primaryDraft.gstRate));
+        setDescription(primaryDraft.description);
+        const specRows = Object.entries(primaryDraft.specs).map(
+          ([key, value]) => ({ key, value })
+        );
+        if (specRows.length > 0) {
+          setSpecs(specRows);
+        }
+        setVariants((prev) => {
+          const first = prev[0];
+          if (!first || !first.sku.trim()) {
+            return [
+              {
+                sku: primaryDraft.sku,
+                optionName: primaryDraft.optionName,
+                optionValue: primaryDraft.optionValue,
+                price: String(primaryDraft.price),
+                mrp: String(primaryDraft.mrp),
+                stockQty: String(primaryDraft.stockQty),
+              },
+              ...prev.slice(1),
+            ];
+          }
+          return prev;
+        });
+      }
+
+      setExtractionFeedback(
+        data.summary?.notes.join(" ") ||
+          `Attached ${newImgs.length} image(s) and ${newPdfs.length} PDF(s).`
+      );
+    } catch {
+      setFormError("Network error while extracting product files.");
+    } finally {
+      setExtractingFiles(false);
     }
   };
 
@@ -351,6 +513,9 @@ export function ProductsManagerClient({
       categoryId,
       specs: specMap,
       images: images.filter((img) => img.trim().length > 0),
+      documents: documents
+        .map((doc) => ({ name: doc.name.trim(), url: doc.url.trim() }))
+        .filter((doc) => doc.name.length > 0 && doc.url.length > 0),
       isNewArrival,
       isFeatured,
       variants: variants.map((v) => ({
@@ -519,6 +684,42 @@ export function ProductsManagerClient({
     }
   };
 
+  const handleDeleteProduct = async (product: AdminProductItem) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(
+        `Delete "${product.title}" from the catalog? Existing order snapshots will be preserved.`
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(product.id);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/admin/products/${product.id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setToast({
+          type: "error",
+          text: data.error ?? `Failed to delete "${product.title}"`,
+        });
+        return;
+      }
+
+      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+      setToast({
+        type: "success",
+        text: `Deleted "${product.title}" from catalog.`,
+      });
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -533,11 +734,11 @@ export function ProductsManagerClient({
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
-            <Link href="/admin/import">Bulk CSV Import</Link>
+            <Link href="/admin/import">Import (PDF / Image / CSV)</Link>
           </Button>
           <Button type="button" size="sm" onClick={openCreateModal}>
             <Plus className="h-4 w-4" />
-            Add Product
+            Add / Upload Product
           </Button>
         </div>
       </div>
@@ -587,7 +788,7 @@ export function ProductsManagerClient({
                 onClick={() => setStatusFilter(pill.id)}
                 className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === pill.id
-                    ? "border-[#0F2942] bg-[#0F2942] text-white"
+                    ? "border-[#111827] bg-[#111827] text-white"
                     : "border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB]"
                 }`}
               >
@@ -617,7 +818,11 @@ export function ProductsManagerClient({
               <tbody className="divide-y divide-[#E5E7EB]">
                 {filteredProducts.map((product) => {
                   const imgs = safeJsonParse<string[]>(product.imagesJson, []);
-                  const thumb = imgs[0] ?? "/images/tools/er32-precision-collet.svg";
+                  const docs = safeJsonParse<ProductDocument[]>(
+                    product.documentsJson,
+                    []
+                  );
+                  const thumb = imgs[0] ?? DEFAULT_PRODUCT_IMAGE;
                   const totalStock = product.variants.reduce(
                     (sum, v) => sum + v.stockQty,
                     0
@@ -650,7 +855,7 @@ export function ProductsManagerClient({
                               {product.title}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#6B7280]">
-                              <span className="font-mono font-semibold text-[#0F2942]">
+                              <span className="font-mono font-semibold text-[#111827]">
                                 {product.skuPrefix}
                               </span>
                               <span>·</span>
@@ -692,7 +897,7 @@ export function ProductsManagerClient({
                                     isExpanded ? null : product.id
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F2942] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111827] hover:underline cursor-pointer"
                               >
                                 {isExpanded ? (
                                   <>
@@ -719,7 +924,7 @@ export function ProductsManagerClient({
                                 key={v.id}
                                 className="flex flex-wrap items-center gap-1.5 rounded border border-[#E5E7EB] bg-white p-1.5"
                               >
-                                <span className="min-w-[115px] font-mono text-[11px] font-bold text-[#0F2942]">
+                                <span className="min-w-[115px] font-mono text-[11px] font-bold text-[#111827]">
                                   {v.sku}
                                 </span>
                                 <Input
@@ -792,6 +997,12 @@ export function ProductsManagerClient({
                           {product.isNewArrival && (
                             <Badge variant="newArrival">New arrival</Badge>
                           )}
+                          {docs.length > 0 && (
+                            <Badge variant="outline" className="gap-1 text-[10px]">
+                              <FileText className="h-2.5 w-2.5 text-[#111827]" />
+                              {docs.length} PDF
+                            </Badge>
+                          )}
                         </div>
                       </td>
 
@@ -829,12 +1040,23 @@ export function ProductsManagerClient({
                               )}
                             </Button>
                           </div>
-                          <Link
-                            href={`/products/${product.slug}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F2942] hover:underline"
-                          >
-                            View Storefront <ExternalLink className="h-3 w-3" />
-                          </Link>
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href={`/products/${product.slug}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111827] hover:underline"
+                            >
+                              View Storefront <ExternalLink className="h-3 w-3" />
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={busyId === product.id}
+                              onClick={() => void handleDeleteProduct(product)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DC2626] hover:underline disabled:opacity-50 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Delete
+                            </button>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -847,7 +1069,9 @@ export function ProductsManagerClient({
                       colSpan={7}
                       className="px-4 py-10 text-center text-xs text-[#6B7280]"
                     >
-                      No products matched your current filter.
+                      {products.length === 0
+                        ? "No products in catalog yet. Click 'Add Product' or 'Bulk CSV Import' to add products."
+                        : "No products matched your current filter."}
                     </td>
                   </tr>
                 )}
@@ -877,6 +1101,43 @@ export function ProductsManagerClient({
                 {formError}
               </div>
             )}
+
+            {/* Quick Smart Upload: PDF, JPG, PNG, WebP, SVG */}
+            <div className="rounded-md border border-dashed border-[#111827]/35 bg-[#EFF6FF]/60 p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#111827]" />
+                  <div>
+                    <p className="text-xs font-bold text-[#111827]">
+                      Quick Upload &amp; Auto-Fill (PDF, JPG, PNG, WebP, SVG)
+                    </p>
+                    <p className="text-[11px] text-[#4B5563]">
+                      Upload a product photo and/or PDF datasheet to attach files and prefill title, SKU, HSN, and specs.
+                    </p>
+                  </div>
+                </div>
+                <label className="inline-flex items-center gap-1.5 rounded-md bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#16324F] cursor-pointer">
+                  <Upload className="h-3.5 w-3.5" />
+                  {extractingFiles ? "Processing..." : "Select PDF / Image(s)"}
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.svg,application/pdf,image/*"
+                    className="hidden"
+                    disabled={extractingFiles}
+                    onChange={(e) => {
+                      void handleSmartExtractFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              {extractionFeedback && (
+                <p className="rounded border border-[#10B981]/30 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#065F46]">
+                  {extractionFeedback}
+                </p>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
@@ -931,7 +1192,7 @@ export function ProductsManagerClient({
                     setBrandId(val);
                     const b = brands.find((item) => item.id === val);
                     if (b && !editingProductId) {
-                      setVendorTag(`${b.name} | HMRPL`);
+                      setVendorTag(`${b.name} | Likestore Cutters`);
                     }
                   }}
                 >
@@ -973,7 +1234,7 @@ export function ProductsManagerClient({
                   required
                   value={vendorTag}
                   onChange={(e) => setVendorTag(e.target.value)}
-                  placeholder="Tabikut | HMRPL"
+                  placeholder="Tabikut | Likestore Cutters"
                 />
               </div>
 
@@ -1012,7 +1273,7 @@ export function ProductsManagerClient({
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-md border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#0F2942] focus:outline-none"
+                  className="w-full rounded-md border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#111827] focus:outline-none"
                 />
               </div>
 
@@ -1022,7 +1283,7 @@ export function ProductsManagerClient({
                     type="checkbox"
                     checked={isNewArrival}
                     onChange={(e) => setIsNewArrival(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#D1D5DB] accent-[#0F2942]"
+                    className="h-4 w-4 rounded border-[#D1D5DB] accent-[#111827]"
                   />
                   Mark as &ldquo;New arrival&rdquo; badge
                 </label>
@@ -1032,7 +1293,7 @@ export function ProductsManagerClient({
                     type="checkbox"
                     checked={isFeatured}
                     onChange={(e) => setIsFeatured(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#D1D5DB] accent-[#0F2942]"
+                    className="h-4 w-4 rounded border-[#D1D5DB] accent-[#111827]"
                   />
                   Feature on Homepage showcase
                 </label>
@@ -1043,7 +1304,7 @@ export function ProductsManagerClient({
             <div className="space-y-3 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label>Product Images (URLs or Local Upload)</Label>
-                <label className="inline-flex items-center gap-1.5 rounded-md border border-[#0F2942]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F2942] hover:bg-[#F3F4F6] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 rounded-md border border-[#111827]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#F3F4F6] cursor-pointer">
                   <Upload className="h-3.5 w-3.5" />
                   {uploadingImage ? "Uploading..." : "Upload Image"}
                   <input
@@ -1058,23 +1319,27 @@ export function ProductsManagerClient({
                 </label>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {images.map((imgUrl, idx) => (
-                  <div
-                    key={`${imgUrl}-${idx}`}
-                    className="flex items-center gap-2 rounded border border-[#E5E7EB] bg-white p-1.5"
-                  >
-                    <Image
-                      src={imgUrl}
-                      alt={`Product asset ${idx + 1}`}
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 rounded object-contain"
-                    />
-                    <span className="max-w-[160px] truncate font-mono text-[11px] text-[#4B5563]">
-                      {imgUrl}
-                    </span>
-                    {images.length > 1 && (
+              {images.length === 0 ? (
+                <p className="rounded border border-dashed border-[#D1D5DB] bg-white px-3 py-2 text-xs text-[#6B7280]">
+                  No images selected yet. Upload a product image, paste an image URL, or pick a category fallback below.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {images.map((imgUrl, idx) => (
+                    <div
+                      key={`${imgUrl}-${idx}`}
+                      className="flex items-center gap-2 rounded border border-[#E5E7EB] bg-white p-1.5"
+                    >
+                      <Image
+                        src={imgUrl}
+                        alt={`Product asset ${idx + 1}`}
+                        width={36}
+                        height={36}
+                        className="h-9 w-9 rounded object-contain"
+                      />
+                      <span className="max-w-[160px] truncate font-mono text-[11px] text-[#4B5563]">
+                        {imgUrl}
+                      </span>
                       <button
                         type="button"
                         onClick={() =>
@@ -1087,16 +1352,16 @@ export function ProductsManagerClient({
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={newImageUrl}
                   onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="/images/tools/er32-precision-collet.svg or https://..."
+                  placeholder="https://... or /images/tools/..."
                   className="font-mono text-xs"
                 />
                 <Button
@@ -1120,16 +1385,126 @@ export function ProductsManagerClient({
                   }
                 >
                   <SelectTrigger className="sm:w-52 text-xs">
-                    <SelectValue placeholder="Pick catalog asset..." />
+                    <SelectValue placeholder="Pick fallback icon..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {PRESET_TOOL_IMAGES.map((preset) => (
+                    {PRESET_CATEGORY_IMAGES.map((preset) => (
                       <SelectItem key={preset.url} value={preset.url}>
                         {preset.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+
+            {/* Technical Datasheets & Catalog PDFs */}
+            <div className="space-y-3 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <Label>Technical Datasheets / Catalogs (PDF)</Label>
+                  <p className="text-[11px] text-[#6B7280]">
+                    Shown as an embedded &amp; downloadable PDF on the storefront product page.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 rounded-md border border-[#111827]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#F3F4F6] cursor-pointer">
+                  <FileText className="h-3.5 w-3.5" />
+                  {uploadingPdf ? "Uploading PDF..." : "Upload PDF"}
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    className="hidden"
+                    disabled={uploadingPdf}
+                    onChange={(e) => {
+                      void handleUploadPdfFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {documents.length === 0 ? (
+                <p className="rounded border border-dashed border-[#D1D5DB] bg-white px-3 py-2 text-xs text-[#6B7280]">
+                  No PDF datasheets attached yet (optional).
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {documents.map((doc, idx) => (
+                    <div
+                      key={`${doc.url}-${idx}`}
+                      className="flex flex-wrap items-center gap-2 rounded border border-[#E5E7EB] bg-white p-2"
+                    >
+                      <FileText className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                      <Input
+                        value={doc.name}
+                        onChange={(e) =>
+                          setDocuments((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, name: e.target.value } : row
+                            )
+                          )
+                        }
+                        placeholder="Datasheet title"
+                        className="h-7 flex-1 min-w-[160px] text-xs"
+                      />
+                      <a
+                        href={doc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111827] hover:underline"
+                      >
+                        Preview <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDocuments((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        className="rounded p-1 text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                        aria-label="Remove PDF datasheet"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  value={newPdfName}
+                  onChange={(e) => setNewPdfName(e.target.value)}
+                  placeholder="PDF title (e.g., Technical Datasheet)"
+                  className="sm:w-56 text-xs"
+                />
+                <Input
+                  value={newPdfUrl}
+                  onChange={(e) => setNewPdfUrl(e.target.value)}
+                  placeholder="/uploads/datasheets/... or https://...pdf"
+                  className="font-mono text-xs flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (newPdfUrl.trim()) {
+                      setDocuments((prev) => [
+                        ...prev,
+                        {
+                          name: newPdfName.trim() || "Technical Datasheet (PDF)",
+                          url: newPdfUrl.trim(),
+                        },
+                      ]);
+                      setNewPdfName("");
+                      setNewPdfUrl("");
+                    }
+                  }}
+                >
+                  Add PDF URL
+                </Button>
               </div>
             </div>
 

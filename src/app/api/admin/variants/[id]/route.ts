@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminVariantPatchSchema } from "@/lib/validators";
 
 interface VariantRouteContext {
@@ -56,6 +57,16 @@ export async function PATCH(request: Request, context: VariantRouteContext) {
         price: nextPrice,
         mrp: nextMrp,
       },
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "VARIANT_UPDATE",
+      entityType: "ProductVariant",
+      entityId: updated.id,
+      details: { sku: updated.sku, stockQty: updated.stockQty, price: updated.price },
+      request,
     });
 
     return NextResponse.json({ variant: updated });

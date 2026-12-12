@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { amountInWordsINR, formatINR, safeJsonParse } from "@/lib/format";
 import { roundINR } from "@/lib/gst";
 import { PrintInvoiceButton } from "@/components/store/print-invoice-button";
+import { getSiteContentConfig } from "@/lib/store-settings";
 import type { ShippingAddressSnapshot } from "@/types/catalog";
 
 interface InvoicePageProps {
@@ -17,18 +18,21 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
   const { orderNumber } = await params;
   const decodedOrderNo = decodeURIComponent(orderNumber);
 
-  const order = await prisma.order.findUnique({
-    where: { orderNumber: decodedOrderNo },
-    include: {
-      items: {
-        include: {
-          product: {
-            select: { gstRate: true },
+  const [order, siteContent] = await Promise.all([
+    prisma.order.findUnique({
+      where: { orderNumber: decodedOrderNo },
+      include: {
+        items: {
+          include: {
+            product: {
+              select: { gstRate: true },
+            },
           },
         },
       },
-    },
-  });
+    }),
+    getSiteContentConfig(),
+  ]);
 
   if (!order) {
     notFound();
@@ -79,7 +83,7 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             href={`/orders/${encodeURIComponent(order.orderNumber)}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2942] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Order Summary
@@ -90,27 +94,27 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
         {/* Printable A4 Tax Invoice */}
         <div className="rounded-md border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-8 print:border-0 print:shadow-none print:p-0">
           {/* Header: Seller & Invoice Meta */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F2942] pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#111827] pb-5">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#0F2942]">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D97706]">
                 TAX INVOICE · ORIGINAL FOR RECIPIENT
               </p>
               <h1 className="mt-1 text-xl font-extrabold text-[#111827] sm:text-2xl">
-                JAIBROS | HMRPL Industrial Tooling Pvt. Ltd.
+                {siteContent.legalCompanyName}
               </h1>
               <p className="mt-1 text-xs text-[#4B5563]">
-                Plot 44, Okhla Industrial Estate Phase III &amp; Chawri Bazar,
-                New Delhi - 110020
+                {siteContent.address}
               </p>
               <p className="font-mono text-xs font-semibold text-[#111827]">
-                Seller GSTIN: 07AABCH1234K1Z5 · State: Delhi (Code 07)
+                Seller GSTIN: {siteContent.sellerGstin} · State:{" "}
+                {siteContent.warehouseState}
               </p>
             </div>
 
             <div className="space-y-1 text-left text-xs sm:text-right">
               <p>
                 Invoice / Order No:{" "}
-                <strong className="font-mono text-sm text-[#0F2942]">
+                <strong className="font-mono text-sm text-[#111827]">
                   INV-{order.orderNumber.replace("#", "")} ({order.orderNumber})
                 </strong>
               </p>
@@ -141,7 +145,7 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
                 {order.companyName ?? order.customerName}
               </p>
               {order.gstin ? (
-                <p className="font-mono font-bold text-[#0F2942]">
+                <p className="font-mono font-bold text-[#111827]">
                   Buyer GSTIN: {order.gstin}
                 </p>
               ) : (
@@ -325,7 +329,7 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
             </p>
             <div className="text-right">
               <p className="font-bold text-[#111827]">
-                For JAIBROS | HMRPL Industrial Tooling Pvt. Ltd.
+                For {siteContent.legalCompanyName}
               </p>
               <div className="my-4 ml-auto w-44 border-b border-dashed border-[#9CA3AF]" />
               <p className="font-semibold text-[#374151]">

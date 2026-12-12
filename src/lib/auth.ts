@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
 import {
   SESSION_COOKIE_NAME,
   signSessionToken,
@@ -17,7 +18,7 @@ export {
 };
 
 export async function hashPassword(plainText: string): Promise<string> {
-  return bcrypt.hash(plainText, 10);
+  return bcrypt.hash(plainText, 12);
 }
 
 export async function verifyPassword(
@@ -33,7 +34,24 @@ export async function getSession(): Promise<SessionPayload | null> {
   if (!token) {
     return null;
   }
-  return verifySessionToken(token);
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
+
+  const activeUser = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { id: true, role: true, isActive: true, name: true, email: true },
+  });
+
+  if (!activeUser || !activeUser.isActive) {
+    return null;
+  }
+
+  return {
+    ...payload,
+    role: activeUser.role,
+    name: activeUser.name,
+    email: activeUser.email,
+  };
 }
 
 export async function requireAdminPage(
@@ -62,6 +80,19 @@ export async function requireAdminApi(): Promise<
         { error: "Forbidden: Admin role required" },
         { status: 403 }
       ),
+    };
+  }
+  return { session };
+}
+
+export async function requireCustomerApi(): Promise<
+  | { session: SessionPayload; error?: undefined }
+  | { session?: undefined; error: NextResponse }
+> {
+  const session = await getSession();
+  if (!session) {
+    return {
+      error: NextResponse.json({ error: "Authentication required" }, { status: 401 }),
     };
   }
   return { session };

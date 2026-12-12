@@ -4,10 +4,15 @@
   --background: #ffffff;
   --foreground: #111827;
   --surface: #f9fafb;
+  --surface-warm: #faf6e8;
   --border: #e5e7eb;
-  --primary: #0f2942;
-  --primary-hover: #16324f;
+  --primary: #111827;
+  --primary-hover: #000000;
+  --brand-yellow: #ffd400;
+  --brand-yellow-hover: #f2c600;
   --muted: #6b7280;
+  --font-geist-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-geist-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 }
 
 @theme inline {
@@ -26,7 +31,7 @@ body {
   color: #111827;
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   overflow-x: clip;
-  -webkit-tap-highlight-color: rgba(15, 41, 66, 0.12);
+  -webkit-tap-highlight-color: rgba(255, 212, 0, 0.25);
 }
 
 * {

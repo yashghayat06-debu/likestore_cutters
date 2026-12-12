@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { normalizeIndianPhone } from "@/lib/auth";
+import { checkRateLimit, getRequestIp } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 import { phoneSchema } from "@/lib/validators";
 
 const contactMessageSchema = z.object({
@@ -17,6 +21,18 @@ const contactMessageSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
+  const ip = getRequestIp(request);
+  const rl = checkRateLimit(`contact:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = (await request.json()) as unknown;
     const parsed = contactMessageSchema.safeParse(body);
@@ -31,16 +47,28 @@ export async function POST(request: Request) {
       );
     }
 
-    const ticketId = `JB-SUP-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-    console.info(
-      `[CONTACT_TICKET] ${ticketId} | From: ${parsed.data.name} (${parsed.data.email}) | Order: ${parsed.data.orderNumber || "N/A"} | Subject: ${parsed.data.subject}`
-    );
+    const ticketNumber = `LSC-SUP-${crypto
+      .randomBytes(3)
+      .toString("hex")
+      .toUpperCase()}`;
+
+    await prisma.contactTicket.create({
+      data: {
+        ticketNumber,
+        name: parsed.data.name,
+        email: parsed.data.email.toLowerCase(),
+        phone: normalizeIndianPhone(parsed.data.phone),
+        orderNumber: parsed.data.orderNumber?.trim() || null,
+        subject: parsed.data.subject,
+        message: parsed.data.message,
+      },
+    });
 
     return NextResponse.json(
       {
-        ticketId,
+        ticketId: ticketNumber,
         message:
-          "Message received! Our Delhi industrial support team will reply within 1 business day.",
+          "Message received! Our Likestore Cutters industrial support team will reply within 1 business day.",
       },
       { status: 201 }
     );

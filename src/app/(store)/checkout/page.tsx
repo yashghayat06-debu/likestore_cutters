@@ -1,14 +1,32 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getRazorpayConfig } from "@/lib/razorpay";
+import { getShippingConfig } from "@/lib/store-settings";
 import { CheckoutClient } from "@/components/store/checkout-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
-  const session = await getSession();
+  const [session, rzpConfig, shippingConfig] = await Promise.all([
+    getSession(),
+    Promise.resolve(getRazorpayConfig()),
+    getShippingConfig(),
+  ]);
+
+  const razorpayStatus = {
+    isConfigured: rzpConfig.isConfigured,
+    mode: rzpConfig.mode,
+  };
 
   if (!session) {
-    return <CheckoutClient initialUser={null} savedAddresses={[]} />;
+    return (
+      <CheckoutClient
+        initialUser={null}
+        savedAddresses={[]}
+        razorpayStatus={razorpayStatus}
+        shippingConfig={shippingConfig}
+      />
+    );
   }
 
   const user = await prisma.user.findUnique({
@@ -41,6 +59,8 @@ export default async function CheckoutPage() {
           : null
       }
       savedAddresses={user?.addresses ?? []}
+      razorpayStatus={razorpayStatus}
+      shippingConfig={shippingConfig}
     />
   );
 }

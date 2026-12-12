@@ -13,7 +13,6 @@ import {
   Tag,
   ShoppingBag,
   Lock,
-  CheckCircle2,
   X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,18 +27,90 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatINR } from "@/lib/format";
-import { calculateOrderGstSummary, INDIAN_STATES_AND_UTS } from "@/lib/gst";
+import {
+  calculateOrderGstSummary,
+  DEFAULT_SHIPPING_CONFIG,
+  INDIAN_STATES_AND_UTS,
+  type ShippingConfig,
+} from "@/lib/gst";
 import { GSTIN_REGEX, pincodeSchema } from "@/lib/validators";
 import { useCartStore } from "@/store/cart-store";
 import type { AccountAddressItem } from "@/components/store/account-dashboard-client";
+
+interface RazorpaySuccessPayload {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayFailurePayload {
+  error?: {
+    description?: string;
+    reason?: string;
+    metadata?: {
+      order_id?: string;
+      payment_id?: string;
+    };
+  };
+}
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (
+    event: "payment.failed",
+    handler: (resp: RazorpayFailurePayload) => void
+  ) => void;
+}
+
+interface RazorpayConstructorOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+  };
+  theme?: {
+    color?: string;
+  };
+  modal?: {
+    ondismiss?: () => void;
+  };
+  handler: (response: RazorpaySuccessPayload) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayConstructorOptions) => RazorpayCheckoutInstance;
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 interface CheckoutClientProps {
   initialUser: {
@@ -51,6 +122,11 @@ interface CheckoutClientProps {
     gstin: string | null;
   } | null;
   savedAddresses: AccountAddressItem[];
+  razorpayStatus?: {
+    isConfigured: boolean;
+    mode: "live" | "test" | "unconfigured";
+  };
+  shippingConfig?: ShippingConfig;
 }
 
 const emptySubscribe = () => () => {};
@@ -58,6 +134,8 @@ const emptySubscribe = () => () => {};
 export function CheckoutClient({
   initialUser,
   savedAddresses,
+  razorpayStatus = { isConfigured: false, mode: "unconfigured" },
+  shippingConfig = DEFAULT_SHIPPING_CONFIG,
 }: CheckoutClientProps) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -79,7 +157,7 @@ export function CheckoutClient({
     initialUser?.name ?? defaultAddr?.fullName ?? ""
   );
   const [customerEmail, setCustomerEmail] = useState(
-    initialUser && !initialUser.email.endsWith("@otp.jaibros.local")
+    initialUser && !initialUser.email.endsWith("@otp.likestorecutters.local")
       ? initialUser.email
       : ""
   );
@@ -105,7 +183,7 @@ export function CheckoutClient({
   const [gstin, setGstin] = useState(initialUser?.gstin ?? "");
 
   const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD">(
-    "RAZORPAY"
+    razorpayStatus.isConfigured ? "RAZORPAY" : "COD"
   );
 
   const [promoInput, setPromoInput] = useState(couponCode ?? "");
@@ -114,11 +192,6 @@ export function CheckoutClient({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Demo Razorpay Simulator Modal State
-  const [rzpModalOpen, setRzpModalOpen] = useState(false);
-  const [rzpOrderId, setRzpOrderId] = useState<string | null>(null);
-  const [rzpSimulating, setRzpSimulating] = useState(false);
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -134,6 +207,7 @@ export function CheckoutClient({
     })),
     discountAmount: effectiveDiscount,
     shippingState: stateName,
+    shippingConfig,
   });
 
   const handleSelectSavedAddress = (addrId: string) => {
@@ -214,41 +288,38 @@ export function CheckoutClient({
     return true;
   };
 
-  const submitFinalOrder = async (razorpayPayment?: {
-    razorpay_order_id: string;
-    razorpay_payment_id: string;
-    razorpay_signature: string;
-  }) => {
+  const buildCheckoutPayload = (method: "RAZORPAY" | "COD") => ({
+    customerName: customerName.trim(),
+    customerEmail: customerEmail.trim(),
+    customerPhone: customerPhone.trim(),
+    companyName: claimGstCredit ? companyName.trim() : undefined,
+    gstin: claimGstCredit ? gstin.trim().toUpperCase() : undefined,
+    claimGstCredit,
+    shippingAddress: {
+      fullName: customerName.trim(),
+      phone: customerPhone.trim(),
+      line1: line1.trim(),
+      line2: line2.trim() || undefined,
+      city: city.trim(),
+      state: stateName,
+      pincode: pincode.trim(),
+    },
+    items: items.map((i) => ({
+      variantId: i.variantId,
+      quantity: i.quantity,
+    })),
+    paymentMethod: method,
+    couponCode: couponCode ?? undefined,
+  });
+
+  const submitCodOrder = async () => {
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: customerName.trim(),
-          customerEmail: customerEmail.trim(),
-          customerPhone: customerPhone.trim(),
-          companyName: claimGstCredit ? companyName.trim() : undefined,
-          gstin: claimGstCredit ? gstin.trim().toUpperCase() : undefined,
-          claimGstCredit,
-          shippingAddress: {
-            fullName: customerName.trim(),
-            phone: customerPhone.trim(),
-            line1: line1.trim(),
-            line2: line2.trim() || undefined,
-            city: city.trim(),
-            state: stateName,
-            pincode: pincode.trim(),
-          },
-          items: items.map((i) => ({
-            variantId: i.variantId,
-            quantity: i.quantity,
-          })),
-          paymentMethod,
-          couponCode: couponCode ?? undefined,
-          razorpayPayment,
-        }),
+        body: JSON.stringify(buildCheckoutPayload("COD")),
       });
 
       const data = (await res.json()) as {
@@ -272,92 +343,161 @@ export function CheckoutClient({
     }
   };
 
+  const recordPaymentFailure = async (
+    razorpayOrderId: string,
+    reason: string,
+    razorpayPaymentId?: string
+  ) => {
+    try {
+      await fetch("/api/payments/razorpay/failed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          razorpay_order_id: razorpayOrderId,
+          razorpay_payment_id: razorpayPaymentId,
+          reason,
+        }),
+      });
+    } catch {
+      // ignore telemetry error
+    }
+  };
+
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!validateBeforePayment()) return;
 
     if (paymentMethod === "COD") {
-      await submitFinalOrder();
+      await submitCodOrder();
       return;
     }
 
-    // Initialize Razorpay order
+    // Real Razorpay Checkout initialization
     setSubmitting(true);
     try {
       const rzpRes = await fetch("/api/payments/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: summary.grandTotal,
-        }),
+        body: JSON.stringify(buildCheckoutPayload("RAZORPAY")),
       });
       const rzpData = (await rzpRes.json()) as {
-        mode?: string;
+        configured?: boolean;
+        keyId?: string;
+        orderNumber?: string;
         razorpayOrderId?: string;
+        amountPaise?: number;
+        currency?: string;
         error?: string;
       };
-      if (!rzpRes.ok || !rzpData.razorpayOrderId) {
-        setError(rzpData.error ?? "Unable to initialize Razorpay checkout.");
+
+      if (
+        !rzpRes.ok ||
+        !rzpData.configured ||
+        !rzpData.razorpayOrderId ||
+        !rzpData.keyId ||
+        !rzpData.orderNumber
+      ) {
+        setError(
+          rzpData.error ??
+            "Razorpay online gateway is currently unavailable. Please configure Razorpay credentials or select Cash on Delivery."
+        );
+        setSubmitting(false);
         return;
       }
 
-      setRzpOrderId(rzpData.razorpayOrderId);
-      setRzpModalOpen(true);
+      const scriptLoaded = await loadRazorpayCheckoutScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        setError(
+          "Could not load Razorpay Checkout SDK. Verify network connectivity and retry."
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      const createdRzpOrderId = rzpData.razorpayOrderId;
+      const createdOrderNumber = rzpData.orderNumber;
+
+      const normalizedDigits = customerPhone.replace(/\D/g, "").slice(-10);
+      const rzp = new window.Razorpay({
+        key: rzpData.keyId,
+        amount:
+          typeof rzpData.amountPaise === "number"
+            ? rzpData.amountPaise
+            : Math.round(summary.grandTotal * 100),
+        currency: rzpData.currency ?? "INR",
+        name: "Likestore Cutters",
+        description: `Order ${createdOrderNumber}`,
+        order_id: createdRzpOrderId,
+        prefill: {
+          name: customerName.trim(),
+          email: customerEmail.trim(),
+          contact: normalizedDigits.length === 10 ? `+91${normalizedDigits}` : customerPhone.trim(),
+        },
+        theme: { color: "#111827" },
+        modal: {
+          ondismiss: () => {
+            void recordPaymentFailure(
+              createdRzpOrderId,
+              "Payment cancelled by customer"
+            );
+            setError(
+              `Payment cancelled for order ${createdOrderNumber}. No amount was captured.`
+            );
+            setSubmitting(false);
+          },
+        },
+        handler: async (response) => {
+          try {
+            const verifyRes = await fetch("/api/payments/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const verifyData = (await verifyRes.json()) as {
+              verified?: boolean;
+              orderNumber?: string;
+              error?: string;
+            };
+            if (!verifyRes.ok || !verifyData.verified) {
+              setError(
+                verifyData.error ??
+                  "Payment signature verification failed. Please contact support."
+              );
+              setSubmitting(false);
+              return;
+            }
+            clearCart();
+            router.push(
+              `/orders/${encodeURIComponent(
+                verifyData.orderNumber ?? createdOrderNumber
+              )}/confirmation`
+            );
+          } catch {
+            setError("Network error while verifying Razorpay payment.");
+            setSubmitting(false);
+          }
+        },
+      });
+
+      rzp.on("payment.failed", (failureResp) => {
+        const reason =
+          failureResp.error?.description ??
+          failureResp.error?.reason ??
+          "Payment authorization declined";
+        void recordPaymentFailure(
+          failureResp.error?.metadata?.order_id ?? createdRzpOrderId,
+          reason,
+          failureResp.error?.metadata?.payment_id
+        );
+        setError(`Payment failed: ${reason}`);
+        setSubmitting(false);
+      });
+
+      rzp.open();
     } catch {
       setError("Failed to start online payment.");
-    } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleSimulateRazorpaySuccess = async () => {
-    if (!rzpOrderId) return;
-    setRzpSimulating(true);
-    setError(null);
-    try {
-      const demoRes = await fetch("/api/payments/razorpay/demo-complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ razorpay_order_id: rzpOrderId }),
-      });
-      const demoData = (await demoRes.json()) as {
-        razorpay_order_id?: string;
-        razorpay_payment_id?: string;
-        razorpay_signature?: string;
-        error?: string;
-      };
-      if (
-        !demoRes.ok ||
-        !demoData.razorpay_order_id ||
-        !demoData.razorpay_payment_id ||
-        !demoData.razorpay_signature
-      ) {
-        setError(demoData.error ?? "Demo payment generation failed.");
-        return;
-      }
-
-      const verifyRes = await fetch("/api/payments/razorpay/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(demoData),
-      });
-      const verifyData = (await verifyRes.json()) as { verified?: boolean };
-      if (!verifyRes.ok || !verifyData.verified) {
-        setError("Razorpay HMAC signature verification failed.");
-        return;
-      }
-
-      setRzpModalOpen(false);
-      await submitFinalOrder({
-        razorpay_order_id: demoData.razorpay_order_id,
-        razorpay_payment_id: demoData.razorpay_payment_id,
-        razorpay_signature: demoData.razorpay_signature,
-      });
-    } catch {
-      setError("Payment simulation encountered a network error.");
-    } finally {
-      setRzpSimulating(false);
     }
   };
 
@@ -410,9 +550,9 @@ export function CheckoutClient({
           {!initialUser && (
             <Link
               href="/login?redirect=/checkout"
-              className="text-xs font-semibold text-[#0F2942] hover:underline"
+              className="text-xs font-semibold text-[#D97706] hover:underline"
             >
-              Have an account? Login with Mobile OTP →
+              Have an account? Sign In / Mobile OTP →
             </Link>
           )}
         </div>
@@ -494,7 +634,7 @@ export function CheckoutClient({
                           onClick={() => handleSelectSavedAddress(addr.id)}
                           className={`rounded-md border px-3 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                             selectedAddrId === addr.id
-                              ? "border-[#0F2942] bg-[#EFF6FF] font-semibold text-[#0F2942]"
+                              ? "border-[#111827] bg-[#FAF6E8] font-semibold text-[#111827]"
                               : "border-[#E5E7EB] bg-white text-[#374151]"
                           }`}
                         >
@@ -512,7 +652,7 @@ export function CheckoutClient({
                         }}
                         className={`rounded-md border px-3 py-1.5 text-xs cursor-pointer ${
                           selectedAddrId === "new"
-                            ? "border-[#0F2942] bg-[#EFF6FF] font-semibold text-[#0F2942]"
+                            ? "border-[#111827] bg-[#FAF6E8] font-semibold text-[#111827]"
                             : "border-[#E5E7EB] bg-white text-[#374151]"
                         }`}
                       >
@@ -595,7 +735,7 @@ export function CheckoutClient({
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Building2 className="h-4 w-4 text-[#0F2942]" />
+                  <Building2 className="h-4 w-4 text-[#111827]" />
                   3. GST Tax Invoice Options
                 </CardTitle>
               </CardHeader>
@@ -605,7 +745,7 @@ export function CheckoutClient({
                     type="checkbox"
                     checked={claimGstCredit}
                     onChange={(e) => setClaimGstCredit(e.target.checked)}
-                    className="h-4 w-4 accent-[#0F2942]"
+                    className="h-4 w-4 accent-[#111827]"
                   />
                   Claim GST Input Credit (Save up to 18%)
                 </label>
@@ -649,34 +789,72 @@ export function CheckoutClient({
               </CardHeader>
               <CardContent className="space-y-2.5 text-xs">
                 <label
-                  className={`flex items-start gap-3 rounded-md border p-3.5 cursor-pointer transition-colors ${
-                    paymentMethod === "RAZORPAY"
-                      ? "border-[#0F2942] bg-[#EFF6FF]/60"
-                      : "border-[#E5E7EB] bg-white"
+                  className={`flex items-start gap-3 rounded-lg border p-3.5 transition-colors ${
+                    !razorpayStatus.isConfigured
+                      ? "cursor-not-allowed border-[#E5E7EB] bg-[#F9FAFB] opacity-80"
+                      : paymentMethod === "RAZORPAY"
+                        ? "cursor-pointer border-[#111827] bg-[#FAF6E8]/70"
+                        : "cursor-pointer border-[#E5E7EB] bg-white"
                   }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
+                    disabled={!razorpayStatus.isConfigured}
                     checked={paymentMethod === "RAZORPAY"}
                     onChange={() => setPaymentMethod("RAZORPAY")}
-                    className="mt-0.5 accent-[#0F2942]"
+                    className="mt-0.5 accent-[#111827]"
                   />
                   <div className="flex-1">
-                    <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                      <CreditCard className="h-4 w-4 text-[#0F2942]" />
-                      Razorpay Online Payment (UPI / Cards / NetBanking)
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 font-bold text-[#111827]">
+                        <CreditCard className="h-4 w-4 text-[#D97706]" />
+                        Razorpay Online Payment (UPI / QR / Cards / NetBanking)
+                      </p>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                          razorpayStatus.mode === "live"
+                            ? "bg-[#ECFDF5] text-[#065F46]"
+                            : razorpayStatus.mode === "test"
+                            ? "bg-[#FEF3C7] text-[#92400E]"
+                            : "bg-[#FEE2E2] text-[#991B1B]"
+                        }`}
+                      >
+                        {razorpayStatus.mode === "live"
+                          ? "Live"
+                          : razorpayStatus.mode === "test"
+                          ? "Test Sandbox"
+                          : "Setup Required"}
+                      </span>
+                    </div>
                     <p className="mt-0.5 text-[#6B7280]">
-                      Instant payment confirmation with HMAC-SHA256 verification.
+                      {razorpayStatus.isConfigured
+                        ? "Pay via UPI QR, GPay/PhonePe/Paytm, Debit/Credit Card, or NetBanking with instant HMAC verification."
+                        : "Unavailable until store owner adds RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env and restarts the server."}
                     </p>
                   </div>
                 </label>
 
+                {!razorpayStatus.isConfigured && (
+                  <div className="rounded-lg border border-[#F59E0B]/40 bg-[#FFFBEB] px-3.5 py-2.5 text-[11px] text-[#92400E] space-y-1">
+                    <p className="font-bold">
+                      Store Owner Setup Required for Online UPI / QR / Card Payments:
+                    </p>
+                    <p>
+                      Add valid <code className="font-mono font-semibold">RAZORPAY_KEY_ID</code> and{" "}
+                      <code className="font-mono font-semibold">RAZORPAY_KEY_SECRET</code> keys from your Razorpay Dashboard into{" "}
+                      <code className="font-mono font-semibold">.env</code>, restart the app server, and verify in{" "}
+                      <Link href="/admin/settings" className="font-bold underline">
+                        Admin Settings
+                      </Link>. Use Cash on Delivery below in the meantime.
+                    </p>
+                  </div>
+                )}
+
                 <label
-                  className={`flex items-start gap-3 rounded-md border p-3.5 cursor-pointer transition-colors ${
+                  className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer transition-colors ${
                     paymentMethod === "COD"
-                      ? "border-[#0F2942] bg-[#EFF6FF]/60"
+                      ? "border-[#111827] bg-[#FAF6E8]/70"
                       : "border-[#E5E7EB] bg-white"
                   }`}
                 >
@@ -685,11 +863,11 @@ export function CheckoutClient({
                     name="paymentMethod"
                     checked={paymentMethod === "COD"}
                     onChange={() => setPaymentMethod("COD")}
-                    className="mt-0.5 accent-[#0F2942]"
+                    className="mt-0.5 accent-[#111827]"
                   />
                   <div className="flex-1">
                     <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                      <Banknote className="h-4 w-4 text-[#0F2942]" />
+                      <Banknote className="h-4 w-4 text-[#D97706]" />
                       Cash on Delivery (COD)
                     </p>
                     <p className="mt-0.5 text-[#6B7280]">
@@ -786,7 +964,7 @@ export function CheckoutClient({
                     )}
                   </div>
                   {promoStatus && (
-                    <p className="text-[11px] font-medium text-[#0F2942]">
+                    <p className="text-[11px] font-medium text-[#111827]">
                       {promoStatus}
                     </p>
                   )}
@@ -812,7 +990,7 @@ export function CheckoutClient({
                   )}
                   <div className="flex justify-between text-[#4B5563]">
                     <span className="flex items-center gap-1">
-                      <Truck className="h-3.5 w-3.5 text-[#0F2942]" />
+                      <Truck className="h-3.5 w-3.5 text-[#111827]" />
                       {summary.shippingLabel}
                     </span>
                     <span className="font-medium text-[#111827]">
@@ -877,7 +1055,7 @@ export function CheckoutClient({
                 </Button>
 
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#6B7280]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#0F2942]" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#111827]" />
                   Atomic inventory check &amp; instant GST tax invoice
                 </p>
               </CardContent>
@@ -885,78 +1063,6 @@ export function CheckoutClient({
           </div>
         </form>
       </div>
-
-      {/* Demo Razorpay Simulator Modal */}
-      <Dialog open={rzpModalOpen} onOpenChange={setRzpModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader className="bg-[#0F2942] text-white rounded-t-lg">
-            <DialogTitle className="text-white flex items-center justify-between pr-8 text-sm">
-              <span>Razorpay Checkout Simulator (Test Mode)</span>
-              <span className="font-mono text-xs text-[#F59E0B]">
-                {formatINR(summary.grandTotal)}
-              </span>
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="p-5 space-y-4 text-xs">
-            <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3 space-y-1">
-              <p className="font-bold text-[#111827]">
-                Jaibros | HMRPL Industrial Tooling
-              </p>
-              <p className="font-mono text-[11px] text-[#4B5563]">
-                Gateway Order ID: {rzpOrderId}
-              </p>
-            </div>
-
-            <Tabs defaultValue="upi">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="upi" className="text-xs">
-                  UPI / QR
-                </TabsTrigger>
-                <TabsTrigger value="card" className="text-xs">
-                  Card
-                </TabsTrigger>
-                <TabsTrigger value="nb" className="text-xs">
-                  NetBanking
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="upi" className="pt-2 text-[#4B5563]">
-                Simulate instant UPI payment via GPay / PhonePe / Paytm
-                (verified via server HMAC-SHA256 signature).
-              </TabsContent>
-              <TabsContent value="card" className="pt-2 text-[#4B5563]">
-                Simulate RuPay / Visa / Mastercard corporate debit or credit
-                card authorization.
-              </TabsContent>
-              <TabsContent value="nb" className="pt-2 text-[#4B5563]">
-                Simulate HDFC / ICICI / SBI corporate NetBanking payment.
-              </TabsContent>
-            </Tabs>
-
-            <div className="flex gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={rzpSimulating}
-                onClick={() => setRzpModalOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                disabled={rzpSimulating}
-                onClick={() => void handleSimulateRazorpaySuccess()}
-                className="flex-1 bg-[#10B981] hover:bg-[#059669] text-white"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {rzpSimulating
-                  ? "Verifying HMAC Signature..."
-                  : "Simulate Payment Success"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

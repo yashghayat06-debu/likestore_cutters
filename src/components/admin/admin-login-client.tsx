@@ -2,23 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
-  ShieldCheck,
-  Lock,
-  Mail,
+  ArrowLeft,
   Eye,
   EyeOff,
-  ArrowLeft,
-  ArrowRight,
-  LogOut,
-  KeyRound,
+  Lock,
+  Mail,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 interface AdminLoginClientProps {
   redirectTo: string;
@@ -27,171 +23,155 @@ interface AdminLoginClientProps {
 
 export function AdminLoginClient({
   redirectTo,
-  nonAdminNotice = null,
+  nonAdminNotice,
 }: AdminLoginClientProps) {
-  const router = useRouter();
-
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
 
-  const handleAdminSignIn = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
+    setError(null);
+
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email,
+          identifier: identifier.trim(),
           password,
           portal: "ADMIN",
         }),
       });
 
-      const data = (await res.json()) as {
-        error?: string;
-        user?: { role?: string };
-      };
-
+      const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Invalid administrator credentials.");
+        setError(data.error ?? "Administrator authentication failed.");
+        setLoading(false);
         return;
       }
 
-      if (data.user?.role !== "ADMIN") {
-        setError(
-          "This account does not have Administrator privileges. Please sign in at the Customer Login page."
-        );
-        return;
-      }
-
-      router.push(redirectTo.startsWith("/admin") ? redirectTo : "/admin");
-      router.refresh();
+      window.location.href = redirectTo;
     } catch {
-      setError("Network error while signing in to Admin Portal.");
-    } finally {
+      setError("Network error while verifying administrator credentials.");
       setLoading(false);
     }
   };
 
-  const handleSignOutCurrent = async () => {
-    setSigningOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
+  const handleClearCustomerAndStay = async () => {
+    setSwitching(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.reload();
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-[#09192A] px-3 py-8 sm:px-4">
-      <div className="mx-auto w-full max-w-md space-y-5">
-        {/* Admin Brand Header */}
-        <div className="flex flex-col items-center text-center text-white">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#F59E0B] font-mono text-sm font-extrabold text-[#111827] shadow-md">
-              LC
-            </div>
-            <div className="text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="text-base font-extrabold tracking-tight text-white">
-                  LIKESTORE CUTTERS
-                </span>
-                <Badge className="border-white/20 bg-white/15 text-[10px] font-bold text-[#F59E0B]">
-                  ADMIN
-                </Badge>
-              </div>
-              <p className="text-[11px] text-slate-300">
-                Operations Console Authentication
-              </p>
-            </div>
-          </Link>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#111827] px-4 py-10">
+      <div className="mb-6 text-center space-y-1.5">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#FFD400]/40 bg-[#FFD400]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFD400]">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          Likestore Cutters Restricted Operations
         </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-white">
+          Likestore Cutters Admin Portal
+        </h1>
+        <p className="text-xs text-[#9CA3AF]">
+          Catalog, inventory, GST order dispatch, refunds &amp; banner
+          governance
+        </p>
+      </div>
 
-        <Card className="border-[#1E3A5F] shadow-2xl">
-          <CardHeader className="border-b border-[#E5E7EB] bg-[#F9FAFB] pb-4">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg text-[#111827]">
-              <ShieldCheck className="h-5 w-5 text-[#0F2942]" />
+      <div className="w-full max-w-md space-y-4">
+        {nonAdminNotice && (
+          <div className="rounded-lg border border-[#F59E0B] bg-[#FEF3C7] p-3.5 text-xs text-[#92400E] space-y-2.5">
+            <div className="flex items-start gap-2 font-medium">
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{nonAdminNotice}</span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={switching}
+                onClick={handleClearCustomerAndStay}
+                className="bg-white"
+              >
+                {switching ? "Signing out..." : "Sign Out Customer Account"}
+              </Button>
+              <Button type="button" size="sm" variant="dark" asChild>
+                <Link href="/account">Customer Dashboard</Link>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <Card className="border-[#374151] shadow-2xl">
+          <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/70 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg font-extrabold text-[#111827]">
+              <ShieldCheck className="h-5 w-5 text-[#D97706]" />
               Administrator Sign In
             </CardTitle>
             <p className="text-xs text-[#6B7280]">
-              Restricted portal for inventory, GST orders, CSV import, and B2B
-              RFQ management.
+              Sign in with your authorized Admin email address or mobile
+              number. Role enforcement is verified server-side.
             </p>
           </CardHeader>
 
           <CardContent className="space-y-4 pt-5">
-            {nonAdminNotice && (
-              <div className="space-y-2 rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E]">
-                <p className="font-medium">{nonAdminNotice}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={signingOut}
-                  onClick={() => void handleSignOutCurrent()}
-                  className="h-7 border-[#92400E]/30 bg-white px-2.5 text-[11px] text-[#92400E] hover:bg-[#FFFBEB]"
-                >
-                  <LogOut className="h-3 w-3" />
-                  {signingOut ? "Signing out..." : "Sign out current session"}
-                </Button>
-              </div>
-            )}
-
             {error && (
-              <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+              <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] px-3 py-2 text-xs font-medium text-[#991B1B]">
                 {error}
               </div>
             )}
 
             <form
-              onSubmit={(e) => void handleAdminSignIn(e)}
-              className="space-y-4"
+              onSubmit={(e) => void handleSubmit(e)}
+              className="space-y-4 text-xs"
             >
               <div className="space-y-1.5">
-                <Label htmlFor="adminEmail">Administrator Email</Label>
+                <Label htmlFor="admId">
+                  Authorized Email or Mobile Number
+                </Label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
                   <Input
-                    id="adminEmail"
-                    type="email"
+                    id="admId"
+                    type="text"
                     required
                     autoComplete="username"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@jaibrosclone.com"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="admin@company.in or 10-digit mobile"
                     className="pl-9"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="adminPassword">Password</Label>
+                <Label htmlFor="admPassword">Administrator Password</Label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#6B7280]" />
                   <Input
-                    id="adminPassword"
-                    type={showPassword ? "text" : "password"}
+                    id="admPassword"
+                    type={showPw ? "text" : "password"}
                     required
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="pl-9 pr-10"
+                    placeholder="Enter administrator password"
+                    className="pl-9 pr-9"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] cursor-pointer"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label="Toggle admin password visibility"
+                    className="absolute right-2.5 top-2.5 text-[#6B7280] hover:text-[#111827] cursor-pointer"
                   >
-                    {showPassword ? (
+                    {showPw ? (
                       <EyeOff className="h-4 w-4" />
                     ) : (
                       <Eye className="h-4 w-4" />
@@ -200,48 +180,25 @@ export function AdminLoginClient({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-[11px]">
-                <span className="flex items-center gap-1.5 font-semibold text-[#374151]">
-                  <KeyRound className="h-3.5 w-3.5 text-[#0F2942]" />
-                  Demo Admin Credentials
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail("admin@jaibrosclone.com");
-                    setPassword("Admin@123");
-                    setError(null);
-                  }}
-                  className="rounded border border-[#E5E7EB] bg-white px-2.5 py-1 font-mono font-semibold text-[#0F2942] hover:border-[#0F2942] cursor-pointer"
-                >
-                  Fill Demo Admin
-                </button>
-              </div>
-
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-10 bg-[#0F2942] text-white hover:bg-[#16324F]"
+                className="h-10 w-full text-xs font-bold"
               >
-                <Lock className="h-4 w-4" />
-                {loading ? "Authenticating..." : "Sign In to Admin Portal"}
+                {loading
+                  ? "Verifying ADMIN Privileges..."
+                  : "Enter Admin Operations Portal"}
               </Button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3 text-xs">
+            <div className="border-t border-[#E5E7EB] pt-3 text-center text-[11px] text-[#6B7280]">
+              Admin accounts are provisioned via server-side setup only.{" "}
               <Link
                 href="/"
-                className="inline-flex items-center gap-1 font-medium text-[#4B5563] hover:text-[#111827]"
+                className="inline-flex items-center gap-1 font-semibold text-[#111827] hover:underline"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-3 w-3" />
                 Back to Storefront
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1 font-semibold text-[#0F2942] hover:underline"
-              >
-                Customer Login
-                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </CardContent>

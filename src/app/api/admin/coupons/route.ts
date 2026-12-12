@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminCouponPayloadSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -51,6 +52,16 @@ export async function POST(request: Request) {
 
     const coupon = await prisma.coupon.create({
       data: parsed.data,
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "COUPON_CREATE",
+      entityType: "Coupon",
+      entityId: coupon.id,
+      details: { code: coupon.code, value: coupon.value, discountType: coupon.discountType },
+      request,
     });
 
     return NextResponse.json({ coupon }, { status: 201 });

@@ -41,19 +41,19 @@ export default function ShippingFeePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl">
-              <Truck className="h-5 w-5 text-[#0F2942]" />
+              <Truck className="h-5 w-5 text-[#D97706]" />
               Pan-India Shipping Fee &amp; Insured Delivery Policy
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6 text-sm text-[#374151]">
             <p>
-              All orders from Jaibros | HMRPL follow deterministic tiered
+              All orders from Likestore Cutters follow deterministic tiered
               shipping based on your order subtotal:
             </p>
 
-            <div className="overflow-x-auto rounded-md border border-[#E5E7EB]">
+            <div className="overflow-x-auto rounded-lg border border-[#E5E7EB]">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="border-b border-[#E5E7EB] bg-[#0F2942] text-white">
+                <thead className="border-b border-[#E5E7EB] bg-[#111827] text-white">
                   <tr>
                     <th className="px-3 py-2.5 sm:px-4 sm:py-3">Order Subtotal Tier</th>
                     <th className="px-3 py-2.5 sm:px-4 sm:py-3">Shipping Fee</th>
@@ -99,22 +99,22 @@ export default function ShippingFeePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-md border border-[#E5E7EB] bg-white p-4 text-xs">
-                <Clock className="mb-2 h-4 w-4 text-[#0F2942]" />
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 text-xs">
+                <Clock className="mb-2 h-4 w-4 text-[#D97706]" />
                 <p className="font-bold text-[#111827]">3–8 Day Transit</p>
                 <p className="mt-1 text-[#6B7280]">
                   Same-day dispatch before 4:00 PM IST; metro hubs in 1–3 days.
                 </p>
               </div>
-              <div className="rounded-md border border-[#E5E7EB] bg-white p-4 text-xs">
-                <MapPin className="mb-2 h-4 w-4 text-[#0F2942]" />
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 text-xs">
+                <MapPin className="mb-2 h-4 w-4 text-[#D97706]" />
                 <p className="font-bold text-[#111827]">28 States &amp; 8 UTs</p>
                 <p className="mt-1 text-[#6B7280]">
                   Shipped via BlueDart, Delhivery &amp; DTDC from New Delhi.
                 </p>
               </div>
-              <div className="rounded-md border border-[#E5E7EB] bg-white p-4 text-xs">
-                <ShieldCheck className="mb-2 h-4 w-4 text-[#0F2942]" />
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 text-xs">
+                <ShieldCheck className="mb-2 h-4 w-4 text-[#D97706]" />
                 <p className="font-bold text-[#111827]">
                   Insured &amp; Lost-Package Guarantee
                 </p>
@@ -128,7 +128,7 @@ export default function ShippingFeePage() {
             {/* FAQ Accordion */}
             <div className="space-y-2.5 pt-2">
               <h2 className="flex items-center gap-2 text-base font-bold text-[#111827]">
-                <HelpCircle className="h-4 w-4 text-[#0F2942]" />
+                <HelpCircle className="h-4 w-4 text-[#D97706]" />
                 Shipping &amp; Delivery FAQs
               </h2>
               <div className="divide-y divide-[#E5E7EB] rounded-md border border-[#E5E7EB] bg-white">

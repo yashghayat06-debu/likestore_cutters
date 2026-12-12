@@ -2,154 +2,264 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Heart,
+  Share2,
+  X,
+  ZoomIn,
+} from "lucide-react";
+import { DEFAULT_PRODUCT_IMAGE } from "@/lib/format";
+import { useCartStore } from "@/store/cart-store";
+import { useWishlistStore } from "@/store/wishlist-store";
 
 interface ProductMediaGalleryProps {
   images: string[];
   title: string;
+  productId?: string;
+  slug?: string;
 }
 
 export function ProductMediaGallery({
   images,
   title,
+  productId,
+  slug,
 }: ProductMediaGalleryProps) {
-  const safeImages =
-    images.length > 0 ? images : ["/images/tools/er32-precision-collet.svg"];
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number } | null>(
-    null
-  );
+  const router = useRouter();
+  const isAuthenticated = useCartStore((state) => state.isAuthenticated);
+  const wishlistIds = useWishlistStore((state) => state.productIds);
+  const toggleWishlistLocal = useWishlistStore((state) => state.toggleLocal);
 
-  const activeImage = safeImages[activeIndex] ?? safeImages[0];
+  const galleryImages = images.length > 0 ? images : [DEFAULT_PRODUCT_IMAGE];
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setZoomOrigin({ x, y });
+  const activeImage = galleryImages[selectedIndex] ?? galleryImages[0];
+  const isWishlisted = productId ? wishlistIds.includes(productId) : false;
+
+  const handlePrev = () => {
+    setSelectedIndex((prev) =>
+      prev <= 0 ? galleryImages.length - 1 : prev - 1
+    );
+  };
+
+  const handleNext = () => {
+    setSelectedIndex((prev) =>
+      prev >= galleryImages.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  const handleWishlistToggle = async () => {
+    if (!productId || !slug) return;
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
+      return;
+    }
+    toggleWishlistLocal(productId);
+    try {
+      await fetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId }),
+      });
+    } catch {
+      toggleWishlistLocal(productId);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : "";
+    if (!shareUrl) return;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, url: shareUrl });
+        return;
+      } catch {
+        // Fallback to clipboard copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
   };
 
   return (
-    <>
+    <div className="space-y-3">
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        {/* Vertical / Horizontal Thumbnail Strip */}
-        <div className="flex gap-2 overflow-x-auto sm:flex-col sm:w-20 sm:shrink-0">
-          {safeImages.map((imgUrl, idx) => {
-            const isActive = idx === activeIndex;
-            return (
+        {/* Vertical Thumbnails */}
+        {galleryImages.length > 1 && (
+          <div className="flex flex-row gap-2.5 overflow-x-auto pb-1 sm:flex-col sm:overflow-visible sm:pb-0">
+            {galleryImages.map((src, idx) => (
               <button
-                key={`${imgUrl}-${idx}`}
+                key={`${src}-${idx}`}
                 type="button"
-                onClick={() => setActiveIndex(idx)}
-                className={`h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-md border bg-white p-1.5 transition-all cursor-pointer ${
-                  isActive
-                    ? "border-[#0F2942] ring-2 ring-[#0F2942]/20"
+                onClick={() => setSelectedIndex(idx)}
+                className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white p-1.5 transition-all cursor-pointer ${
+                  idx === selectedIndex
+                    ? "border-[#111827] ring-2 ring-[#FFD400]"
                     : "border-[#E5E7EB] hover:border-[#9CA3AF]"
                 }`}
                 aria-label={`View image ${idx + 1}`}
               >
                 <Image
-                  src={imgUrl}
+                  src={src}
                   alt={`${title} thumbnail ${idx + 1}`}
-                  width={80}
-                  height={80}
+                  width={64}
+                  height={64}
                   className="h-full w-full object-contain"
                 />
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
 
-        {/* Main Viewer with Hover Lens Zoom + Click-to-Zoom Lightbox */}
-        <div
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setZoomOrigin(null)}
-          onClick={() => setLightboxOpen(true)}
-          className="group relative flex aspect-[4/3] sm:aspect-square flex-1 cursor-zoom-in items-center justify-center overflow-hidden rounded-md border border-[#E5E7EB] bg-white p-4 sm:p-6"
-        >
-          <Image
-            src={activeImage}
-            alt={title}
-            width={560}
-            height={560}
-            priority
-            style={
-              zoomOrigin
-                ? {
-                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-                    transform: "scale(1.85)",
-                  }
-                : undefined
-            }
-            className="h-full w-full object-contain transition-transform duration-150 ease-out"
-          />
+        {/* Main Image Viewer */}
+        <div className="group relative flex-1 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+          <div className="relative flex aspect-square items-center justify-center p-6 sm:p-10">
+            <Image
+              src={activeImage}
+              alt={title}
+              width={640}
+              height={640}
+              priority
+              onClick={() => setZoomOpen(true)}
+              className="max-h-full max-w-full cursor-zoom-in object-contain transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+
+          {/* Left/Right Navigation Arrows */}
+          {galleryImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous image"
+                className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-[#111827] shadow-sm transition hover:border-[#FFD400] hover:bg-[#FAF6E8] cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next image"
+                className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-[#111827] shadow-sm transition hover:border-[#FFD400] hover:bg-[#FAF6E8] cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+
+          {/* Top-Right Wishlist & Share Floating Controls */}
+          <div className="absolute right-3 top-3 flex flex-col gap-2">
+            {productId && slug && (
+              <button
+                type="button"
+                onClick={() => void handleWishlistToggle()}
+                aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-[#4B5563] shadow-sm transition-colors hover:border-[#FFD400] hover:text-[#DC2626] cursor-pointer"
+              >
+                <Heart
+                  className={`h-4 w-4 ${
+                    isWishlisted ? "fill-[#DC2626] text-[#DC2626]" : ""
+                  }`}
+                />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label="Share product link"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-[#4B5563] shadow-sm transition-colors hover:border-[#FFD400] hover:text-[#111827] cursor-pointer"
+            >
+              {copied ? (
+                <Check className="h-4 w-4 text-[#059669]" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Image Counter Pill */}
+          {galleryImages.length > 1 && (
+            <div className="absolute bottom-3 left-3 rounded-full border border-[#E5E7EB] bg-white/95 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#111827] shadow-xs">
+              {selectedIndex + 1} / {galleryImages.length}
+            </div>
+          )}
 
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxOpen(true);
-            }}
-            className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white/95 px-2.5 py-1 text-xs font-medium text-[#111827] shadow-xs transition-colors hover:bg-[#F9FAFB] cursor-pointer"
+            onClick={() => setZoomOpen(true)}
+            className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#111827] shadow-xs transition hover:border-[#FFD400] hover:bg-[#FAF6E8] cursor-pointer"
           >
-            <ZoomIn className="h-3.5 w-3.5 text-[#0F2942]" />
+            <ZoomIn className="h-3.5 w-3.5 text-[#D97706]" />
             Zoom
           </button>
         </div>
       </div>
 
       {/* Lightbox Modal */}
-      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="pr-8 truncate text-sm">{title}</DialogTitle>
-          </DialogHeader>
-
-          <div className="relative flex aspect-square max-h-[72vh] w-full items-center justify-center bg-white p-6">
-            <Image
-              src={activeImage}
-              alt={`${title} zoomed view`}
-              width={800}
-              height={800}
-              className="h-full w-full object-contain"
-            />
-
-            {safeImages.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveIndex(
-                      (prev) => (prev - 1 + safeImages.length) % safeImages.length
-                    )
-                  }
-                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-[#E5E7EB] bg-white p-2 shadow-md hover:bg-[#F9FAFB] cursor-pointer"
-                  aria-label="Previous image"
-                >
-                  <ChevronLeft className="h-5 w-5 text-[#111827]" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveIndex((prev) => (prev + 1) % safeImages.length)
-                  }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#E5E7EB] bg-white p-2 shadow-md hover:bg-[#F9FAFB] cursor-pointer"
-                  aria-label="Next image"
-                >
-                  <ChevronRight className="h-5 w-5 text-[#111827]" />
-                </button>
-              </>
-            )}
+      {zoomOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setZoomOpen(false)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-3xl rounded-xl bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              className="absolute right-3 top-3 rounded-full border border-[#E5E7EB] bg-white p-1.5 text-[#4B5563] hover:text-[#111827] cursor-pointer"
+              aria-label="Close zoom preview"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="relative flex max-h-[75vh] items-center justify-center">
+              <Image
+                src={activeImage}
+                alt={title}
+                width={900}
+                height={900}
+                className="max-h-[72vh] w-auto object-contain"
+              />
+              {galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrev}
+                    aria-label="Previous zoomed image"
+                    className="absolute left-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] shadow cursor-pointer"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    aria-label="Next zoomed image"
+                    className="absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] shadow cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+            <p className="mt-3 text-center text-xs font-medium text-[#6B7280]">
+              {title} ({selectedIndex + 1} / {galleryImages.length})
+            </p>
           </div>
-        </DialogContent>
-      </Dialog>
-    </>
+        </div>
+      )}
+    </div>
   );
 }

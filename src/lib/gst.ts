@@ -39,6 +39,24 @@ export const INDIAN_STATES_AND_UTS = [
 
 export type IndianStateOrUT = (typeof INDIAN_STATES_AND_UTS)[number];
 
+export interface ShippingConfig {
+  tier1Max: number;
+  baseFeeUnder500: number;
+  midTierFee: number;
+  freeThreshold: number;
+  standardLabel: string;
+  freeLabel: string;
+}
+
+export const DEFAULT_SHIPPING_CONFIG: ShippingConfig = {
+  tier1Max: 500,
+  baseFeeUnder500: 100,
+  midTierFee: 50,
+  freeThreshold: 2000,
+  standardLabel: "Standard Shipping",
+  freeLabel: "Free Expedited Shipping",
+};
+
 export interface GstLineInput {
   unitPrice: number;
   quantity: number;
@@ -71,37 +89,48 @@ export function getStoreWarehouseState(): string {
 }
 
 /**
- * Tiered shipping calculation per AGENTS.md:
+ * Tiered shipping calculation defaulting to AGENTS.md thresholds:
  * - Subtotal <= ₹500.00 -> ₹100.00 Standard Shipping
  * - Subtotal > ₹500.00 and <= ₹2,000.00 -> ₹50.00 Standard Shipping
  * - Subtotal > ₹2,000.00 -> ₹0.00 Free Expedited Shipping
  */
-export function calculateTieredShipping(subtotal: number): {
+export function calculateTieredShipping(
+  subtotal: number,
+  config: ShippingConfig = DEFAULT_SHIPPING_CONFIG
+): {
   fee: number;
   label: string;
   isFree: boolean;
 } {
   if (subtotal <= 0) {
-    return { fee: 0, label: "Standard Shipping", isFree: false };
+    return { fee: 0, label: config.standardLabel, isFree: false };
   }
-  if (subtotal <= 500) {
-    return { fee: 100, label: "Standard Shipping", isFree: false };
+  if (subtotal <= config.tier1Max) {
+    return {
+      fee: config.baseFeeUnder500,
+      label: config.standardLabel,
+      isFree: false,
+    };
   }
-  if (subtotal <= 2000) {
-    return { fee: 50, label: "Standard Shipping", isFree: false };
+  if (subtotal <= config.freeThreshold) {
+    return {
+      fee: config.midTierFee,
+      label: config.standardLabel,
+      isFree: false,
+    };
   }
-  return { fee: 0, label: "Free Expedited Shipping", isFree: true };
+  return { fee: 0, label: config.freeLabel, isFree: true };
 }
 
 /**
  * Extracts GST-inclusive base taxable value and CGST/SGST (Delhi) vs IGST (all other states/UTs).
- * Formula: base = inclusiveAmount / (1 + rate / 100)
  */
 export function calculateOrderGstSummary(params: {
   items: GstLineInput[];
   discountAmount?: number;
   shippingState: string;
   storeState?: string;
+  shippingConfig?: ShippingConfig;
 }): OrderGstSummary {
   const storeState = (params.storeState ?? getStoreWarehouseState()).trim();
   const shippingState = params.shippingState.trim() || storeState;
@@ -146,7 +175,10 @@ export function calculateOrderGstSummary(params: {
     igstAmount = totalGst;
   }
 
-  const shipping = calculateTieredShipping(subtotal);
+  const shipping = calculateTieredShipping(
+    subtotal,
+    params.shippingConfig ?? DEFAULT_SHIPPING_CONFIG
+  );
   const grandTotal = roundINR(netItemsTotal + shipping.fee);
 
   return {

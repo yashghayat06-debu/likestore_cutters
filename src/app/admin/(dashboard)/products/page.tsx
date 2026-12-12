@@ -57,6 +57,7 @@ export default async function AdminProductsPage() {
     categoryId: p.categoryId,
     specsJson: p.specsJson,
     imagesJson: p.imagesJson,
+    documentsJson: p.documentsJson,
     isNewArrival: p.isNewArrival,
     isFeatured: p.isFeatured,
     brand: p.brand,

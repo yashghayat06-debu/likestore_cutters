@@ -15,7 +15,7 @@ export default async function AdminDashboardPage() {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [orders, lowStockVariantsRaw, lowStockCount, inquiries] =
+  const [orders, lowStockVariantsRaw, lowStockCount, inquiries, totalCustomers, recentAuditLogs] =
     await Promise.all([
       prisma.order.findMany({
         orderBy: { createdAt: "desc" },
@@ -43,6 +43,21 @@ export default async function AdminDashboardPage() {
       prisma.wholesaleInquiry.findMany({
         select: { id: true, status: true },
       }),
+      prisma.user.count({
+        where: { role: "CUSTOMER" },
+      }),
+      prisma.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 8,
+        select: {
+          id: true,
+          actorEmail: true,
+          action: true,
+          entityType: true,
+          entityId: true,
+          createdAt: true,
+        },
+      }),
     ]);
 
   const activeOrders = orders.filter(
@@ -53,8 +68,11 @@ export default async function AdminDashboardPage() {
   );
   const paidRevenue = roundCurrency(
     activeOrders
-      .filter((o) => o.paymentStatus === "PAID")
+      .filter((o) => o.paymentStatus === "PAID" || o.paymentStatus === "PARTIALLY_REFUNDED")
       .reduce((sum, o) => sum + o.totalAmount, 0)
+  );
+  const refundedRevenue = roundCurrency(
+    orders.reduce((sum, o) => sum + o.refundedAmount, 0)
   );
   const ordersToday = activeOrders.filter(
     (o) => o.createdAt >= startOfToday
@@ -97,14 +115,23 @@ export default async function AdminDashboardPage() {
       kpis={{
         totalRevenue,
         paidRevenue,
+        refundedRevenue,
         ordersToday,
         totalOrders: activeOrders.length,
+        totalCustomers,
         lowStockCount,
         openRfqsCount,
         newRfqsCount,
       }}
       recentOrders={recentOrders}
       lowStockVariants={lowStockVariants}
+      recentAuditLogs={recentAuditLogs.map((log) => ({
+        id: log.id,
+        actorEmail: log.actorEmail,
+        action: log.action,
+        entityType: log.entityType,
+        createdAt: log.createdAt.toISOString(),
+      }))}
     />
   );
 }

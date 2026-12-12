@@ -150,7 +150,7 @@ export default function WholesalePage() {
     <div className="bg-[#F9FAFB] py-8">
       <div className="mx-auto max-w-6xl space-y-6 px-4">
         {/* Top B2B Hero & 4 Benefits */}
-        <div className="rounded-md border border-[#E5E7EB] bg-[#0F2942] p-6 text-white sm:p-8">
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#111827] p-6 text-white sm:p-8">
           <div className="flex flex-wrap items-center gap-3">
             <Factory className="h-7 w-7 text-[#F59E0B]" />
             <div>
@@ -342,7 +342,7 @@ export default function WholesalePage() {
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   placeholder="Specify target workpiece material (SS304, P20, Cast Iron), delivery timeline, or monthly blanket PO requirements..."
-                  className="w-full rounded-md border border-[#E5E7EB] bg-white p-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                  className="w-full rounded-md border border-[#E5E7EB] bg-white p-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
                 />
               </div>
 

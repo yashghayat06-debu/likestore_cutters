@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import type { UserRole } from "@prisma/client";
 
-export const SESSION_COOKIE_NAME = "jaibros_session";
+export const SESSION_COOKIE_NAME = "likestore_session";
 
 export interface SessionPayload extends JWTPayload {
   userId: string;
@@ -11,9 +11,12 @@ export interface SessionPayload extends JWTPayload {
 }
 
 function getSecretKey(): Uint8Array {
+  const envSecret = process.env.AUTH_SECRET?.trim();
+  if (!envSecret && process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET environment variable must be set in production.");
+  }
   const secret =
-    process.env.AUTH_SECRET ??
-    "jaibros-hmrpl-industrial-tooling-dev-secret-key-2026";
+    envSecret || "likestore-cutters-local-dev-auth-secret-change-in-prod-2026";
   return new TextEncoder().encode(secret);
 }
 

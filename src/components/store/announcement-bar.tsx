@@ -3,12 +3,20 @@
 import { useState } from "react";
 import { Check, Copy, Tag } from "lucide-react";
 
-export function TopAnnouncementBar() {
+interface AnnouncementBarProps {
+  text?: string;
+  code?: string;
+}
+
+export function TopAnnouncementBar({
+  text = "Get Rs.100 Flat Discount on your First order. Use code:",
+  code = "FIRST100",
+}: AnnouncementBarProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText("FIRST100");
+      await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -18,23 +26,23 @@ export function TopAnnouncementBar() {
   };
 
   return (
-    <div className="w-full bg-[#09192A] text-white border-b border-white/10 print:hidden">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 text-center text-[10px] sm:text-xs">
-        <span className="inline-flex items-center gap-1.5 font-medium text-slate-100">
-          <Tag className="h-3.5 w-3.5 text-[#F59E0B] shrink-0" />
-          Get Rs.100 Flat Discount on your First order. Use code:
+    <div className="w-full bg-[#FFD400] text-[#111827] border-b border-[#EAB308]/40 print:hidden">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 text-center text-[11px] sm:text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5">
+          <Tag className="h-3.5 w-3.5 shrink-0" />
+          <span>{text}</span>
         </span>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1 rounded border border-[#F59E0B]/60 bg-[#0F2942] px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-[#F59E0B] transition-colors hover:bg-[#16324F] cursor-pointer"
-          title="Click to copy coupon code FIRST100"
+          className="inline-flex items-center gap-1 rounded-full border border-[#111827]/25 bg-white/85 px-2.5 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-[#111827] transition-colors hover:bg-white cursor-pointer"
+          title={`Click to copy coupon code ${code}`}
         >
-          <span>FIRST100</span>
+          <span>{code}</span>
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-[#10B981]" />
-              <span className="font-sans text-[10px] font-semibold text-[#10B981]">
+              <Check className="h-3 w-3 text-[#065F46]" />
+              <span className="font-sans text-[10px] font-bold text-[#065F46]">
                 Copied
               </span>
             </>

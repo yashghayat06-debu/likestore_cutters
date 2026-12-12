@@ -51,9 +51,9 @@ async function verify() {
 
   console.log("Database Row Counts:", JSON.stringify(counts, null, 2));
 
-  // Verify every product image & category image & brand logo exists in /public
+  // Verify every product image, document PDF, category image, & brand logo exists in /public
   const allProducts = await prisma.product.findMany({
-    select: { slug: true, imagesJson: true },
+    select: { slug: true, imagesJson: true, documentsJson: true },
   });
   const allCategories = await prisma.category.findMany({
     select: { slug: true, imageUrl: true },
@@ -67,9 +67,18 @@ async function verify() {
   for (const p of allProducts) {
     const imgs = JSON.parse(p.imagesJson) as string[];
     for (const imgPath of imgs) {
+      if (!imgPath.startsWith("/")) continue;
       const fullPath = path.join(process.cwd(), "public", imgPath.replace(/^\//, ""));
       if (!fs.existsSync(fullPath)) {
         missingAssets.push(`Product ${p.slug}: ${imgPath}`);
+      }
+    }
+    const docs = JSON.parse(p.documentsJson || "[]") as Array<{ url: string }>;
+    for (const doc of docs) {
+      if (!doc.url?.startsWith("/")) continue;
+      const fullPath = path.join(process.cwd(), "public", doc.url.replace(/^\//, ""));
+      if (!fs.existsSync(fullPath)) {
+        missingAssets.push(`Product PDF ${p.slug}: ${doc.url}`);
       }
     }
   }

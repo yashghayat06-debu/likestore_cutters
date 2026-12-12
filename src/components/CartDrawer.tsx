@@ -62,7 +62,6 @@ export function CartDrawer() {
     shippingState: "Delhi",
   });
 
-  // Dynamic Free Shipping Progress Bar
   const progressPercent = Math.min(100, Math.round((subtotal / 2000) * 100));
   const amountTo500 = Math.max(0, Number((500.01 - subtotal).toFixed(2)));
   const amountTo2000 = Math.max(0, Number((2000.01 - subtotal).toFixed(2)));
@@ -113,25 +112,25 @@ export function CartDrawer() {
   return (
     <Sheet open={isDrawerOpen} onOpenChange={(open) => !open && closeDrawer()}>
       <SheetContent side="right" className="w-full max-w-md">
-        <SheetHeader className="pr-10">
-          <SheetTitle className="flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-[#0F2942]" />
-            Industrial Tooling Cart ({items.reduce((s, i) => s + i.quantity, 0)})
+        <SheetHeader className="border-b border-[#E5E7EB] pr-10">
+          <SheetTitle className="flex items-center gap-2 text-[#111827]">
+            <ShoppingBag className="h-4 w-4 text-[#D97706]" />
+            Likestore Cutters Cart ({items.reduce((s, i) => s + i.quantity, 0)})
           </SheetTitle>
         </SheetHeader>
 
         {/* Dynamic Free Shipping Progress Bar */}
-        <div className="border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 space-y-2 text-xs">
+        <div className="border-b border-[#E5E7EB] bg-[#FAF6E8] px-4 py-3 space-y-2 text-xs">
           <div className="flex items-start gap-2 font-medium text-[#111827]">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2942]" />
+            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#111827]" />
             {subtotal > 2000 ? (
-              <span className="font-semibold text-[#065F46]">
+              <span className="font-bold text-[#065F46]">
                 You unlocked FREE Expedited Shipping!
               </span>
             ) : subtotal > 500 ? (
               <span>
                 Add{" "}
-                <strong className="text-[#0F2942]">
+                <strong className="text-[#111827]">
                   {formatINR(amountTo2000)}
                 </strong>{" "}
                 more to unlock FREE expedited shipping!
@@ -139,31 +138,29 @@ export function CartDrawer() {
             ) : subtotal > 0 ? (
               <span>
                 Add{" "}
-                <strong className="text-[#0F2942]">
+                <strong className="text-[#111827]">
                   {formatINR(amountTo500)}
                 </strong>{" "}
                 more to drop shipping to ₹50 (or{" "}
-                <strong className="text-[#0F2942]">
+                <strong className="text-[#111827]">
                   {formatINR(amountTo2000)}
                 </strong>{" "}
                 for FREE expedited shipping)
               </span>
             ) : (
-              <span>
-                Free Expedited shipping on orders above ₹ 2,000.00
-              </span>
+              <span>Free Expedited shipping on orders above ₹ 2,000.00</span>
             )}
           </div>
 
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
             <div
               className={`h-full transition-all duration-300 ${
-                subtotal > 2000 ? "bg-[#10B981]" : "bg-[#0F2942]"
+                subtotal > 2000 ? "bg-[#10B981]" : "bg-[#FFD400]"
               }`}
               style={{ width: `${progressPercent}%` }}
             />
             <span
-              className="absolute top-0 bottom-0 w-0.5 bg-white/80"
+              className="absolute top-0 bottom-0 w-0.5 bg-white/90"
               style={{ left: "25%" }}
               title="₹500 shipping tier"
             />
@@ -175,7 +172,7 @@ export function CartDrawer() {
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
               <ShoppingBag className="h-10 w-10 text-[#9CA3AF]" />
-              <p className="text-sm font-medium text-[#111827]">
+              <p className="text-sm font-bold text-[#111827]">
                 Your CNC tooling cart is empty
               </p>
               <p className="max-w-xs text-xs text-[#6B7280]">
@@ -190,7 +187,7 @@ export function CartDrawer() {
               {items.map((item) => (
                 <li
                   key={item.variantId}
-                  className="flex gap-3 rounded-md border border-[#E5E7EB] bg-white p-3"
+                  className="flex gap-3 rounded-lg border border-[#E5E7EB] bg-white p-3"
                 >
                   <Link
                     href={`/products/${item.slug}`}
@@ -213,7 +210,7 @@ export function CartDrawer() {
                       <Link
                         href={`/products/${item.slug}`}
                         onClick={closeDrawer}
-                        className="line-clamp-2 text-xs font-semibold text-[#111827] hover:text-[#0F2942]"
+                        className="line-clamp-2 text-xs font-semibold text-[#111827] hover:text-[#D97706]"
                       >
                         {item.title}
                       </Link>
@@ -273,7 +270,6 @@ export function CartDrawer() {
         {/* Cart Summary Footer */}
         {items.length > 0 && (
           <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] p-4 space-y-3">
-            {/* Promo Code Box */}
             <form onSubmit={(e) => void handleApplyPromo(e)} className="space-y-1.5">
               <div className="flex gap-1.5">
                 <div className="relative flex-1">
@@ -354,31 +350,30 @@ export function CartDrawer() {
 
             <Separator />
 
-            <div className="flex justify-between text-sm font-bold text-[#111827]">
+            <div className="flex justify-between text-sm font-extrabold text-[#111827]">
               <span>Estimated Total</span>
               <span>{formatINR(summary.grandTotal)}</span>
             </div>
 
-            <Button className="w-full" onClick={closeDrawer} asChild>
+            <Button className="w-full font-extrabold" onClick={closeDrawer} asChild>
               <Link href="/checkout">Proceed to Checkout</Link>
             </Button>
 
-            {/* Compact Trust Strip */}
             <div className="grid grid-cols-4 gap-1 border-t border-[#E5E7EB] pt-2.5 text-center text-[10px] font-medium text-[#4B5563]">
               <div className="flex flex-col items-center gap-0.5">
-                <FileCheck2 className="h-3.5 w-3.5 text-[#0F2942]" />
+                <FileCheck2 className="h-3.5 w-3.5 text-[#111827]" />
                 <span>GST Credit</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <RotateCcw className="h-3.5 w-3.5 text-[#0F2942]" />
+                <RotateCcw className="h-3.5 w-3.5 text-[#111827]" />
                 <span>7-Day Return</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <BadgeIndianRupee className="h-3.5 w-3.5 text-[#0F2942]" />
+                <BadgeIndianRupee className="h-3.5 w-3.5 text-[#111827]" />
                 <span>Low Price</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
-                <Award className="h-3.5 w-3.5 text-[#0F2942]" />
+                <Award className="h-3.5 w-3.5 text-[#111827]" />
                 <span>Top Quality</span>
               </div>
             </div>

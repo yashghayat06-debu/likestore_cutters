@@ -38,18 +38,18 @@ export default async function BrandPage({
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
       <nav className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-        <Link href="/" className="hover:text-[#0F2942]">
+        <Link href="/" className="hover:text-[#111827]">
           Home
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
-        <Link href="/brands" className="hover:text-[#0F2942]">
+        <Link href="/brands" className="hover:text-[#111827]">
           Brands
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="font-semibold text-[#111827]">{brand.name}</span>
       </nav>
 
-      <div className="flex flex-wrap items-center gap-4 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-5">
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E5E7EB] bg-[#FAF6E8] p-5 sm:p-6">
         <div className="h-14 w-36 shrink-0 rounded-md border border-[#E5E7EB] bg-white p-2">
           <Image
             src={brand.logoUrl}

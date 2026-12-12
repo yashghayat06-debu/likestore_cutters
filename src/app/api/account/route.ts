@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession, setSessionCookie, signSessionToken } from "@/lib/auth";
+import {
+  getSession,
+  normalizeIndianPhone,
+  setSessionCookie,
+  signSessionToken,
+} from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/security";
 import { accountProfileSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -20,6 +26,8 @@ export async function GET() {
         role: true,
         companyName: true,
         gstin: true,
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
         createdAt: true,
         addresses: {
           orderBy: [{ isDefault: "desc" }, { id: "asc" }],
@@ -65,6 +73,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const originError = verifySameOrigin(request);
+  if (originError) return originError;
+
   try {
     const session = await getSession();
     if (!session) {
@@ -81,10 +92,27 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const nextPhone = parsed.data.phone
+      ? normalizeIndianPhone(parsed.data.phone)
+      : undefined;
+
+    if (nextPhone) {
+      const phoneConflict = await prisma.user.findFirst({
+        where: { phone: nextPhone, id: { not: session.userId } },
+      });
+      if (phoneConflict) {
+        return NextResponse.json(
+          { error: "This mobile number is already linked to another account." },
+          { status: 409 }
+        );
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id: session.userId },
       data: {
         name: parsed.data.name,
+        ...(nextPhone ? { phone: nextPhone } : {}),
         companyName: parsed.data.companyName || null,
         gstin: parsed.data.gstin ?? null,
       },

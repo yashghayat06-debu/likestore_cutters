@@ -105,7 +105,7 @@ export function CsvImporterClient() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", "jaibros-products-template.csv");
+    link.setAttribute("download", "likestore-products-template.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -172,7 +172,7 @@ export function CsvImporterClient() {
             variant="outline"
             size="sm"
             onClick={() =>
-              loadCsvText("jaibros-products-template.csv", SAMPLE_CSV_CONTENT)
+              loadCsvText("likestore-products-template.csv", SAMPLE_CSV_CONTENT)
             }
           >
             <FileSpreadsheet className="h-4 w-4" />
@@ -197,23 +197,23 @@ export function CsvImporterClient() {
             }}
             className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${
               dragging
-                ? "border-[#0F2942] bg-[#0F2942]/5"
+                ? "border-[#111827] bg-[#111827]/5"
                 : "border-[#D1D5DB] bg-[#F9FAFB]"
             }`}
           >
-            <UploadCloud className="h-10 w-10 text-[#0F2942]" />
+            <UploadCloud className="h-10 w-10 text-[#111827]" />
             <h2 className="mt-3 text-sm font-bold text-[#111827]">
               Drag and drop your `.csv` inventory file here
             </h2>
             <p className="mt-1 text-xs text-[#6B7280]">
               Required columns:{" "}
-              <code className="inline-block max-w-full break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#0F2942] border border-[#E5E7EB]">
+              <code className="inline-block max-w-full break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#111827] border border-[#E5E7EB]">
                 {CSV_TEMPLATE_HEADERS.join(",")}
               </code>
             </p>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <label className="inline-flex h-9 items-center gap-2 rounded-md bg-[#0F2942] px-4 text-xs font-semibold text-white hover:bg-[#16324F] cursor-pointer">
+              <label className="inline-flex h-9 items-center gap-2 rounded-md bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#16324F] cursor-pointer">
                 Choose CSV File
                 <input
                   type="file"
@@ -242,7 +242,7 @@ export function CsvImporterClient() {
             </div>
 
             {fileName && (
-              <p className="mt-3 font-mono text-xs text-[#0F2942]">
+              <p className="mt-3 font-mono text-xs text-[#111827]">
                 Loaded file: <strong>{fileName}</strong> ({previewRows.length}{" "}
                 data rows)
               </p>
@@ -293,9 +293,9 @@ export function CsvImporterClient() {
                   {report.summary.created}
                 </p>
               </div>
-              <div className="rounded border border-[#0F2942]/20 bg-white p-3">
+              <div className="rounded border border-[#111827]/20 bg-white p-3">
                 <p className="text-[11px] text-[#6B7280]">Updated Variants</p>
-                <p className="font-mono text-xl font-extrabold text-[#0F2942]">
+                <p className="font-mono text-xl font-extrabold text-[#111827]">
                   {report.summary.updated}
                 </p>
               </div>
@@ -329,7 +329,7 @@ export function CsvImporterClient() {
                   {report.results.map((r) => (
                     <tr key={`${r.rowNumber}-${r.sku}`}>
                       <td className="px-3 py-2 font-mono">{r.rowNumber}</td>
-                      <td className="px-3 py-2 font-mono font-bold text-[#0F2942]">
+                      <td className="px-3 py-2 font-mono font-bold text-[#111827]">
                         {r.sku}
                       </td>
                       <td className="px-3 py-2">
@@ -420,7 +420,7 @@ export function CsvImporterClient() {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-bold text-[#0F2942]">
+                      <td className="px-3 py-2.5 font-mono font-bold text-[#111827]">
                         {row.raw.sku || "—"}
                       </td>
                       <td className="px-3 py-2.5 max-w-xs truncate font-medium text-[#111827]">

@@ -1,632 +1,756 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  SlidersHorizontal,
-  X,
-  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Wrench,
+  Filter,
+  LayoutGrid,
+  List as ListIcon,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
+import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { ProductCard } from "@/components/store/product-card";
 import { formatINR } from "@/lib/format";
-import type {
-  FacetedCatalogResult,
-  ParsedCatalogQuery,
-  SortOption,
-} from "@/lib/catalog-filter";
+import type { FacetedCatalogResult, SortOption } from "@/lib/catalog-filter";
 
 interface CatalogExplorerProps {
   result: FacetedCatalogResult;
   hideBrandFilter?: boolean;
+  hideSubCategoryFilter?: boolean;
   subCategoryTitle?: string;
 }
 
 const SORT_LABELS: Record<SortOption, string> = {
   featured: "Featured",
-  "price-asc": "Price: Low to High",
-  "price-desc": "Price: High to Low",
-  newest: "Newest Arrivals",
-  rating: "Highest Rated",
+  relevant: "Relevance",
+  bestselling: "Best selling",
+  "alpha-asc": "Alphabetically, A-Z",
+  "alpha-desc": "Alphabetically, Z-A",
+  "price-asc": "Price, low to high",
+  "price-desc": "Price, high to low",
+  newest: "Date, new to old",
+  rating: "Top rated",
 };
 
-function buildUrlSearchParams(query: ParsedCatalogQuery): string {
-  const params = new URLSearchParams();
-  if (query.q) params.set("q", query.q);
-  if (query.subs.length > 0) params.set("sub", query.subs.join(","));
-  if (query.brands.length > 0) params.set("brand", query.brands.join(","));
-  if (query.inStock) params.set("inStock", "1");
-  if (query.minPrice !== undefined)
-    params.set("minPrice", String(query.minPrice));
-  if (query.maxPrice !== undefined)
-    params.set("maxPrice", String(query.maxPrice));
-  for (const s of query.specs) {
-    params.append("spec", `${s.key}::${s.value}`);
-  }
-  if (query.sort !== "featured") params.set("sort", query.sort);
-  if (query.page > 1) params.set("page", String(query.page));
-  return params.toString();
+interface FilterSectionProps {
+  title: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}
+
+function FilterAccordion({
+  title,
+  defaultOpen = true,
+  children,
+}: FilterSectionProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-b border-[#E5E7EB] py-3.5 last:border-b-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full items-center justify-between text-left text-xs font-bold uppercase tracking-wide text-[#111827] hover:text-[#D97706] cursor-pointer"
+      >
+        <span>{title}</span>
+        <ChevronDown
+          className={`h-4 w-4 text-[#6B7280] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+      {open && <div className="mt-3">{children}</div>}
+    </div>
+  );
 }
 
 export function CatalogExplorer({
   result,
   hideBrandFilter = false,
-  subCategoryTitle = "Sub-Categories",
+  hideSubCategoryFilter = false,
+  subCategoryTitle = "Product Type",
 }: CatalogExplorerProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
-  const {
-    products,
-    totalCount,
-    page,
-    pageSize,
-    totalPages,
-    subCategoryFacets,
-    brandFacets,
-    specFacets,
-    priceBounds,
-    appliedFilters,
-  } = result;
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const [minInput, setMinInput] = useState(
-    appliedFilters.minPrice !== undefined ? String(appliedFilters.minPrice) : ""
+  const boundMin = Math.floor(result.priceBounds.min);
+  const boundMax = Math.max(boundMin + 100, Math.ceil(result.priceBounds.max));
+
+  const [minPriceDraft, setMinPriceDraft] = useState(
+    result.appliedFilters.minPrice !== undefined
+      ? String(result.appliedFilters.minPrice)
+      : ""
   );
-  const [maxInput, setMaxInput] = useState(
-    appliedFilters.maxPrice !== undefined ? String(appliedFilters.maxPrice) : ""
+  const [maxPriceDraft, setMaxPriceDraft] = useState(
+    result.appliedFilters.maxPrice !== undefined
+      ? String(result.appliedFilters.maxPrice)
+      : ""
   );
 
-  const pushQuery = (next: ParsedCatalogQuery) => {
-    const qs = buildUrlSearchParams(next);
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  };
+  const sliderMinVal = Number(minPriceDraft || boundMin);
+  const sliderMaxVal = Number(maxPriceDraft || boundMax);
 
-  const toggleSub = (slug: string) => {
-    const exists = appliedFilters.subs.includes(slug);
-    const nextSubs = exists
-      ? appliedFilters.subs.filter((s) => s !== slug)
-      : [...appliedFilters.subs, slug];
-    pushQuery({ ...appliedFilters, subs: nextSubs, page: 1 });
-  };
-
-  const toggleBrand = (slug: string) => {
-    const exists = appliedFilters.brands.includes(slug);
-    const nextBrands = exists
-      ? appliedFilters.brands.filter((b) => b !== slug)
-      : [...appliedFilters.brands, slug];
-    pushQuery({ ...appliedFilters, brands: nextBrands, page: 1 });
-  };
-
-  const toggleSpec = (key: string, value: string) => {
-    const exists = appliedFilters.specs.some(
-      (s) => s.key === key && s.value === value
-    );
-    const nextSpecs = exists
-      ? appliedFilters.specs.filter((s) => !(s.key === key && s.value === value))
-      : [...appliedFilters.specs, { key, value }];
-    pushQuery({ ...appliedFilters, specs: nextSpecs, page: 1 });
-  };
-
-  const toggleInStock = () => {
-    pushQuery({
-      ...appliedFilters,
-      inStock: !appliedFilters.inStock,
-      page: 1,
+  const pushQuery = (mutator: (params: URLSearchParams) => void) => {
+    const next = new URLSearchParams(searchParams.toString());
+    mutator(next);
+    next.delete("page");
+    const qs = next.toString();
+    startTransition(() => {
+      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: true });
     });
   };
 
-  const applyPriceRange = (e: React.FormEvent) => {
-    e.preventDefault();
-    const minVal = minInput.trim() ? Number(minInput) : undefined;
-    const maxVal = maxInput.trim() ? Number(maxInput) : undefined;
-    pushQuery({
-      ...appliedFilters,
-      minPrice:
-        minVal !== undefined && Number.isFinite(minVal) && minVal >= 0
-          ? minVal
-          : undefined,
-      maxPrice:
-        maxVal !== undefined && Number.isFinite(maxVal) && maxVal >= 0
-          ? maxVal
-          : undefined,
-      page: 1,
+  const setPage = (pageNum: number) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (pageNum <= 1) next.delete("page");
+    else next.set("page", String(pageNum));
+    const qs = next.toString();
+    startTransition(() => {
+      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: true });
+    });
+  };
+
+  const toggleMultiParam = (key: "sub" | "brand" | "spec", value: string) => {
+    pushQuery((params) => {
+      const currentRaw = params.getAll(key).flatMap((v) => v.split(","));
+      const cleanSet = new Set(currentRaw.map((v) => v.trim()).filter(Boolean));
+      if (cleanSet.has(value)) {
+        cleanSet.delete(value);
+      } else {
+        cleanSet.add(value);
+      }
+      params.delete(key);
+      if (cleanSet.size > 0) {
+        params.set(key, Array.from(cleanSet).join(","));
+      }
+    });
+  };
+
+  const setAvailabilityFilter = (target: "in-stock" | "out-of-stock") => {
+    pushQuery((params) => {
+      params.delete("inStock");
+      if (result.appliedFilters.availability === target) {
+        params.delete("availability");
+      } else {
+        params.set("availability", target);
+      }
+    });
+  };
+
+  const applyPriceRange = () => {
+    pushQuery((params) => {
+      const min = Number(minPriceDraft);
+      const max = Number(maxPriceDraft);
+      if (minPriceDraft.trim() && Number.isFinite(min) && min >= 0) {
+        params.set("minPrice", String(min));
+      } else {
+        params.delete("minPrice");
+      }
+      if (maxPriceDraft.trim() && Number.isFinite(max) && max > 0) {
+        params.set("maxPrice", String(max));
+      } else {
+        params.delete("maxPrice");
+      }
     });
   };
 
   const clearAllFilters = () => {
-    setMinInput("");
-    setMaxInput("");
-    pushQuery({
-      q: appliedFilters.q,
-      subs: [],
-      brands: [],
-      inStock: false,
-      minPrice: undefined,
-      maxPrice: undefined,
-      specs: [],
-      sort: appliedFilters.sort,
-      page: 1,
+    setMinPriceDraft("");
+    setMaxPriceDraft("");
+    const qParam = searchParams.get("q");
+    const next = new URLSearchParams();
+    if (qParam) next.set("q", qParam);
+    const qs = next.toString();
+    startTransition(() => {
+      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: true });
     });
   };
 
-  // Build active filter chips
-  const chips: Array<{ id: string; label: string; onRemove: () => void }> = [];
-
-  for (const subSlug of appliedFilters.subs) {
-    const match = subCategoryFacets.find((f) => f.value === subSlug);
-    chips.push({
-      id: `sub-${subSlug}`,
-      label: `Category: ${match?.label ?? subSlug}`,
-      onRemove: () => toggleSub(subSlug),
-    });
-  }
-
-  for (const bSlug of appliedFilters.brands) {
-    const match = brandFacets.find((f) => f.value === bSlug);
-    chips.push({
-      id: `brand-${bSlug}`,
-      label: `Brand: ${match?.label ?? bSlug}`,
-      onRemove: () => toggleBrand(bSlug),
-    });
-  }
-
-  if (appliedFilters.inStock) {
-    chips.push({
-      id: "in-stock",
-      label: "In Stock Only",
-      onRemove: toggleInStock,
-    });
-  }
-
-  if (
-    appliedFilters.minPrice !== undefined ||
+  const { appliedFilters } = result;
+  const activeFilterCount =
+    appliedFilters.subs.length +
+    appliedFilters.brands.length +
+    appliedFilters.specs.length +
+    (appliedFilters.availability !== "all" ? 1 : 0) +
+    (appliedFilters.minPrice !== undefined ||
     appliedFilters.maxPrice !== undefined
-  ) {
-    const minLabel =
-      appliedFilters.minPrice !== undefined
-        ? formatINR(appliedFilters.minPrice)
-        : formatINR(priceBounds.min);
-    const maxLabel =
-      appliedFilters.maxPrice !== undefined
-        ? formatINR(appliedFilters.maxPrice)
-        : formatINR(priceBounds.max);
-    chips.push({
-      id: "price",
-      label: `Price: ${minLabel} – ${maxLabel}`,
-      onRemove: () => {
-        setMinInput("");
-        setMaxInput("");
-        pushQuery({
-          ...appliedFilters,
-          minPrice: undefined,
-          maxPrice: undefined,
-          page: 1,
-        });
-      },
-    });
-  }
+      ? 1
+      : 0);
 
-  for (const spec of appliedFilters.specs) {
-    chips.push({
-      id: `spec-${spec.key}-${spec.value}`,
-      label: `${spec.key}: ${spec.value}`,
-      onRemove: () => toggleSpec(spec.key, spec.value),
-    });
-  }
+  const minPercent =
+    boundMax > boundMin
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            ((Math.min(sliderMinVal, sliderMaxVal) - boundMin) /
+              (boundMax - boundMin)) *
+              100
+          )
+        )
+      : 0;
+  const maxPercent =
+    boundMax > boundMin
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            ((Math.max(sliderMinVal, sliderMaxVal) - boundMin) /
+              (boundMax - boundMin)) *
+              100
+          )
+        )
+      : 100;
 
-  const filterSidebarContent = (
-    <div className="space-y-5 text-xs">
-      {/* Availability Toggle */}
-      <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5">
-        <label className="flex items-center justify-between gap-2 cursor-pointer">
-          <span className="font-bold text-[#111827]">In Stock Only</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={appliedFilters.inStock}
-            onClick={toggleInStock}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-              appliedFilters.inStock ? "bg-[#0F2942]" : "bg-[#D1D5DB]"
-            }`}
-          >
-            <span
-              className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                appliedFilters.inStock ? "translate-x-5" : "translate-x-1"
-              }`}
-            />
-          </button>
-        </label>
-      </div>
-
-      {/* Sub-categories */}
-      {subCategoryFacets.length > 1 && (
-        <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5 space-y-2.5">
-          <h3 className="font-bold uppercase tracking-wider text-[11px] text-[#374151]">
-            {subCategoryTitle}
-          </h3>
-          <ul className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-            {subCategoryFacets.map((sub) => {
-              const checked = appliedFilters.subs.includes(sub.value);
-              return (
-                <li key={sub.value}>
-                  <button
-                    type="button"
-                    onClick={() => toggleSub(sub.value)}
-                    className="flex w-full items-center justify-between gap-2 text-left text-xs text-[#111827] hover:text-[#0F2942] cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                          checked
-                            ? "border-[#0F2942] bg-[#0F2942] text-white"
-                            : "border-[#D1D5DB] bg-white"
-                        }`}
-                      >
-                        {checked && <Check className="h-3 w-3" />}
-                      </span>
-                      <span className="truncate">{sub.label}</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-[#6B7280]">
-                      ({sub.count})
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+  const renderSidebarContent = () => (
+    <div className="divide-y divide-[#E5E7EB]">
+      {/* Availability Facet */}
+      <FilterAccordion title="Availability">
+        <div className="space-y-2">
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-xs text-[#374151] hover:bg-[#FAF6E8]">
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={appliedFilters.availability === "in-stock"}
+                onChange={() => setAvailabilityFilter("in-stock")}
+                className="h-4 w-4 rounded border-[#D1D5DB] accent-[#111827]"
+              />
+              <span>In stock</span>
+            </span>
+            <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[10px] text-[#6B7280]">
+              {result.inStockCount}
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-xs text-[#374151] hover:bg-[#FAF6E8]">
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={appliedFilters.availability === "out-of-stock"}
+                onChange={() => setAvailabilityFilter("out-of-stock")}
+                className="h-4 w-4 rounded border-[#D1D5DB] accent-[#111827]"
+              />
+              <span>Out of stock</span>
+            </span>
+            <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[10px] text-[#6B7280]">
+              {result.outOfStockCount}
+            </span>
+          </label>
         </div>
-      )}
+      </FilterAccordion>
 
-      {/* Brand Multi-Select */}
-      {!hideBrandFilter && brandFacets.length > 1 && (
-        <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5 space-y-2.5">
-          <h3 className="font-bold uppercase tracking-wider text-[11px] text-[#374151]">
-            Brands
-          </h3>
-          <ul className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-            {brandFacets.map((brand) => {
-              const checked = appliedFilters.brands.includes(brand.value);
-              return (
-                <li key={brand.value}>
-                  <button
-                    type="button"
-                    onClick={() => toggleBrand(brand.value)}
-                    className="flex w-full items-center justify-between gap-2 text-left text-xs text-[#111827] hover:text-[#0F2942] cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                          checked
-                            ? "border-[#0F2942] bg-[#0F2942] text-white"
-                            : "border-[#D1D5DB] bg-white"
-                        }`}
-                      >
-                        {checked && <Check className="h-3 w-3" />}
-                      </span>
-                      <span className="truncate">{brand.label}</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-[#6B7280]">
-                      ({brand.count})
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {/* Price Range */}
-      <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5 space-y-2.5">
-        <h3 className="font-bold uppercase tracking-wider text-[11px] text-[#374151]">
-          Price Range (₹)
-        </h3>
-        <form onSubmit={applyPriceRange} className="space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              type="number"
-              min={0}
-              value={minInput}
-              onChange={(e) => setMinInput(e.target.value)}
-              placeholder={`Min (${priceBounds.min})`}
-              className="h-8 text-xs"
+      {/* Price Range Slider + Inputs */}
+      <FilterAccordion title="Price Range (₹)">
+        <div className="space-y-3">
+          <div className="relative flex h-6 items-center">
+            <div className="h-1.5 w-full rounded-full bg-[#E5E7EB]">
+              <div
+                className="absolute h-1.5 rounded-full bg-[#FFD400]"
+                style={{
+                  left: `${minPercent}%`,
+                  width: `${Math.max(2, maxPercent - minPercent)}%`,
+                }}
+              />
+            </div>
+            <input
+              type="range"
+              aria-label="Minimum price slider"
+              min={boundMin}
+              max={boundMax}
+              step={50}
+              value={Math.min(sliderMinVal, sliderMaxVal)}
+              onChange={(e) => setMinPriceDraft(e.target.value)}
+              className="pointer-events-auto absolute inset-0 h-6 w-full cursor-pointer appearance-none bg-transparent accent-[#111827] opacity-75"
             />
-            <Input
-              type="number"
-              min={0}
-              value={maxInput}
-              onChange={(e) => setMaxInput(e.target.value)}
-              placeholder={`Max (${priceBounds.max})`}
-              className="h-8 text-xs"
+            <input
+              type="range"
+              aria-label="Maximum price slider"
+              min={boundMin}
+              max={boundMax}
+              step={50}
+              value={Math.max(sliderMinVal, sliderMaxVal)}
+              onChange={(e) => setMaxPriceDraft(e.target.value)}
+              className="pointer-events-auto absolute inset-0 h-6 w-full cursor-pointer appearance-none bg-transparent accent-[#111827] opacity-75"
             />
           </div>
-          <Button type="submit" size="sm" variant="outline" className="w-full h-7 text-xs">
+
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#6B7280]">
+                Min ₹
+              </label>
+              <Input
+                type="number"
+                value={minPriceDraft}
+                onChange={(e) => setMinPriceDraft(e.target.value)}
+                placeholder={String(boundMin)}
+                className="h-8 text-xs"
+              />
+            </div>
+            <span className="mt-4 text-xs text-[#6B7280]">–</span>
+            <div className="flex-1">
+              <label className="mb-1 block text-[10px] font-semibold uppercase text-[#6B7280]">
+                Max ₹
+              </label>
+              <Input
+                type="number"
+                value={maxPriceDraft}
+                onChange={(e) => setMaxPriceDraft(e.target.value)}
+                placeholder={String(boundMax)}
+                className="h-8 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
+            <span>Range: {formatINR(boundMin)}</span>
+            <span>{formatINR(boundMax)}</span>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="dark"
+            onClick={applyPriceRange}
+            className="h-8 w-full text-xs"
+          >
             Apply Price Filter
           </Button>
-        </form>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {[
-            { label: "≤ ₹500", min: undefined, max: 500 },
-            { label: "₹500–₹2,000", min: 500, max: 2000 },
-            { label: "> ₹2,000", min: 2001, max: undefined },
-          ].map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => {
-                setMinInput(preset.min !== undefined ? String(preset.min) : "");
-                setMaxInput(preset.max !== undefined ? String(preset.max) : "");
-                pushQuery({
-                  ...appliedFilters,
-                  minPrice: preset.min,
-                  maxPrice: preset.max,
-                  page: 1,
-                });
-              }}
-              className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2 py-0.5 text-[10px] font-medium text-[#374151] hover:border-[#0F2942] cursor-pointer"
-            >
-              {preset.label}
-            </button>
-          ))}
         </div>
-      </div>
+      </FilterAccordion>
 
-      {/* Dynamic Technical Spec Facets */}
-      {specFacets.map((group) => (
-        <div
-          key={group.key}
-          className="rounded-md border border-[#E5E7EB] bg-white p-3.5 space-y-2.5"
-        >
-          <h3 className="font-bold uppercase tracking-wider text-[11px] text-[#374151]">
-            {group.key}
-          </h3>
-          <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-            {group.options.map((opt) => {
-              const checked = appliedFilters.specs.some(
-                (s) => s.key === group.key && s.value === opt.value
-              );
+      {/* Subcategories */}
+      {!hideSubCategoryFilter && result.subCategoryFacets.length > 0 && (
+        <FilterAccordion title={subCategoryTitle}>
+          <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+            {result.subCategoryFacets.map((item) => {
+              const checked = appliedFilters.subs.includes(item.value);
               return (
-                <li key={opt.value}>
-                  <button
-                    type="button"
-                    onClick={() => toggleSpec(group.key, opt.value)}
-                    className="flex w-full items-center justify-between gap-2 text-left text-xs text-[#111827] hover:text-[#0F2942] cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                          checked
-                            ? "border-[#0F2942] bg-[#0F2942] text-white"
-                            : "border-[#D1D5DB] bg-white"
-                        }`}
-                      >
-                        {checked && <Check className="h-3 w-3" />}
-                      </span>
-                      <span className="truncate" title={opt.label}>
-                        {opt.label}
-                      </span>
-                    </span>
-                    <span className="font-mono text-[11px] text-[#6B7280]">
-                      ({opt.count})
-                    </span>
-                  </button>
-                </li>
+                <label
+                  key={item.value}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-xs text-[#374151] hover:bg-[#FAF6E8]"
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMultiParam("sub", item.value)}
+                      className="h-3.5 w-3.5 rounded border-[#D1D5DB] accent-[#111827]"
+                    />
+                    <span className="line-clamp-1">{item.label}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#6B7280]">
+                    ({item.count})
+                  </span>
+                </label>
               );
             })}
-          </ul>
-        </div>
+          </div>
+        </FilterAccordion>
+      )}
+
+      {/* Brands */}
+      {!hideBrandFilter && result.brandFacets.length > 0 && (
+        <FilterAccordion title="Brand">
+          <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+            {result.brandFacets.map((item) => {
+              const checked = appliedFilters.brands.includes(item.value);
+              return (
+                <label
+                  key={item.value}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-xs text-[#374151] hover:bg-[#FAF6E8]"
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMultiParam("brand", item.value)}
+                      className="h-3.5 w-3.5 rounded border-[#D1D5DB] accent-[#111827]"
+                    />
+                    <span className="line-clamp-1">{item.label}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#6B7280]">
+                    ({item.count})
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </FilterAccordion>
+      )}
+
+      {/* Technical Specs Facets */}
+      {result.specFacets.map((group) => (
+        <FilterAccordion
+          key={group.key}
+          title={group.key}
+          defaultOpen={false}
+        >
+          <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+            {group.options.map((option) => {
+              const specToken = `${group.key}:${option.value}`;
+              const checked = appliedFilters.specs.some(
+                (s) => s.key === group.key && s.value === option.value
+              );
+              return (
+                <label
+                  key={specToken}
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-xs text-[#374151] hover:bg-[#FAF6E8]"
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMultiParam("spec", specToken)}
+                      className="h-3.5 w-3.5 rounded border-[#D1D5DB] accent-[#111827]"
+                    />
+                    <span className="line-clamp-1">{option.label}</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#6B7280]">
+                    ({option.count})
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </FilterAccordion>
       ))}
     </div>
   );
 
-  const startNum = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const endNum = Math.min(page * pageSize, totalCount);
-
   return (
-    <div className="flex flex-col gap-6 lg:flex-row">
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:block lg:w-72 shrink-0 lg:sticky lg:top-32 lg:self-start lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
-        {filterSidebarContent}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:block">
+        <div className="sticky top-28 rounded-xl border border-[#E5E7EB] bg-white p-4">
+          <div className="mb-2 flex items-center justify-between border-b border-[#E5E7EB] pb-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#111827]">
+              <Filter className="h-4 w-4 text-[#D97706]" />
+              Filter Tools
+            </h2>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="text-xs font-semibold text-[#D97706] hover:underline cursor-pointer"
+              >
+                Reset ({activeFilterCount})
+              </button>
+            )}
+          </div>
+          {renderSidebarContent()}
+        </div>
       </aside>
 
-      {/* Mobile Filter Drawer */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-full max-w-xs p-0">
-          <SheetHeader className="bg-[#0F2942] pr-10 text-white">
-            <SheetTitle className="text-left text-white">
-              Technical Filters ({chips.length})
-            </SheetTitle>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-4">
-            {filterSidebarContent}
-          </div>
-          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] p-3 flex gap-2">
-            {chips.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearAllFilters}
-                className="flex-1"
-              >
-                Clear all
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setMobileOpen(false)}
-              className="flex-1"
-            >
-              Show {totalCount} tools
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
-
       {/* Main Content Area */}
-      <div className="min-w-0 flex-1 space-y-4">
-        {/* Toolbar: Mobile Filter Trigger + Count + Sort */}
-        <div className="flex flex-col items-stretch justify-between gap-2.5 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-3 sm:px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3">
-          <div className="flex items-center justify-between sm:justify-start gap-2.5">
-            <Button
+      <div className="min-w-0 space-y-4">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex lg:hidden items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#FAF6E8] px-3 py-1.5 text-xs font-bold text-[#111827] cursor-pointer"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              Filters
-              {chips.length > 0 && (
-                <span className="ml-1 rounded-full bg-[#0F2942] px-1.5 text-[10px] text-white">
-                  {chips.length}
-                </span>
+              Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}
+            </button>
+
+            <p className="text-xs sm:text-sm text-[#4B5563]">
+              Showing{" "}
+              <span className="font-bold text-[#111827]">
+                {result.totalCount}
+              </span>{" "}
+              {result.totalCount === 1 ? "tool" : "tools"}
+              {isPending && (
+                <span className="ml-2 text-xs text-[#D97706]">Updating...</span>
               )}
-            </Button>
-            <p className="text-xs text-[#4B5563]">
-              Showing <strong className="text-[#111827]">{startNum}–{endNum}</strong> of{" "}
-              <strong className="text-[#111827]">{totalCount}</strong> tools
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-xs font-medium text-[#6B7280]">Sort by:</span>
-            <Select
-              value={appliedFilters.sort}
-              onValueChange={(val) =>
-                pushQuery({
-                  ...appliedFilters,
-                  sort: val as SortOption,
-                  page: 1,
-                })
-              }
-            >
-              <SelectTrigger className="h-8 flex-1 sm:w-44 text-xs bg-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(SORT_LABELS).map(([val, label]) => (
-                  <SelectItem key={val} value={val} className="text-xs">
-                    {label}
-                  </SelectItem>
+          <div className="flex items-center gap-2.5">
+            {/* Grid / List View Switcher */}
+            <div className="hidden sm:flex items-center rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-label="Grid view"
+                className={`rounded-md p-1.5 transition-colors cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-[#FFD400] text-[#111827] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#111827]"
+                }`}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                aria-label="List view"
+                className={`rounded-md p-1.5 transition-colors cursor-pointer ${
+                  viewMode === "list"
+                    ? "bg-[#FFD400] text-[#111827] shadow-2xs"
+                    : "text-[#6B7280] hover:text-[#111827]"
+                }`}
+              >
+                <ListIcon className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Sort Dropdown */}
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#4B5563]">
+              <span className="hidden sm:inline">Sort by:</span>
+              <select
+                value={appliedFilters.sort}
+                onChange={(e) => {
+                  const val = e.target.value as SortOption;
+                  pushQuery((params) => {
+                    if (val === "featured") params.delete("sort");
+                    else params.set("sort", val);
+                  });
+                }}
+                className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#111827] focus:border-[#111827] focus:outline-none"
+              >
+                {(Object.keys(SORT_LABELS) as SortOption[]).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {SORT_LABELS[opt]}
+                  </option>
                 ))}
-              </SelectContent>
-            </Select>
+              </select>
+            </label>
           </div>
         </div>
 
         {/* Active Filter Chips */}
-        {chips.length > 0 && (
+        {activeFilterCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            {chips.map((chip) => (
+            {appliedFilters.availability !== "all" && (
               <button
-                key={chip.id}
                 type="button"
-                onClick={chip.onRemove}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0F2942]/30 bg-[#EFF6FF] px-2.5 py-1 text-xs font-medium text-[#0F2942] hover:bg-[#DBEAFE] cursor-pointer"
+                onClick={() =>
+                  setAvailabilityFilter(
+                    appliedFilters.availability === "in-stock"
+                      ? "in-stock"
+                      : "out-of-stock"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFD400] bg-[#FAF6E8] px-3 py-1 text-xs font-semibold text-[#111827] cursor-pointer"
               >
-                <span>{chip.label}</span>
+                {appliedFilters.availability === "in-stock"
+                  ? "In stock"
+                  : "Out of stock"}
+                <X className="h-3 w-3" />
+              </button>
+            )}
+
+            {(appliedFilters.minPrice !== undefined ||
+              appliedFilters.maxPrice !== undefined) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMinPriceDraft("");
+                  setMaxPriceDraft("");
+                  pushQuery((params) => {
+                    params.delete("minPrice");
+                    params.delete("maxPrice");
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFD400] bg-[#FAF6E8] px-3 py-1 text-xs font-semibold text-[#111827] cursor-pointer"
+              >
+                Price:{" "}
+                {appliedFilters.minPrice !== undefined
+                  ? formatINR(appliedFilters.minPrice)
+                  : "₹0"}{" "}
+                –{" "}
+                {appliedFilters.maxPrice !== undefined
+                  ? formatINR(appliedFilters.maxPrice)
+                  : "Any"}
+                <X className="h-3 w-3" />
+              </button>
+            )}
+
+            {appliedFilters.subs.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => toggleMultiParam("sub", sub)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#FFD400] cursor-pointer"
+              >
+                {result.subCategoryFacets.find((f) => f.value === sub)?.label ??
+                  sub}
                 <X className="h-3 w-3" />
               </button>
             ))}
+
+            {appliedFilters.brands.map((brand) => (
+              <button
+                key={brand}
+                type="button"
+                onClick={() => toggleMultiParam("brand", brand)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#FFD400] cursor-pointer"
+              >
+                Brand:{" "}
+                {result.brandFacets.find((f) => f.value === brand)?.label ??
+                  brand}
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+
+            {appliedFilters.specs.map((spec) => {
+              const token = `${spec.key}:${spec.value}`;
+              return (
+                <button
+                  key={token}
+                  type="button"
+                  onClick={() => toggleMultiParam("spec", token)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#111827] hover:border-[#FFD400] cursor-pointer"
+                >
+                  {spec.key}: {spec.value}
+                  <X className="h-3 w-3" />
+                </button>
+              );
+            })}
+
             <button
               type="button"
               onClick={clearAllFilters}
-              className="text-xs font-semibold text-[#DC2626] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#D97706] hover:underline cursor-pointer"
             >
+              <RotateCcw className="h-3 w-3" />
               Clear all
             </button>
           </div>
         )}
 
-        {/* Results Grid */}
-        {products.length === 0 ? (
-          <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-10 text-center space-y-2">
-            <Wrench className="mx-auto h-8 w-8 text-[#9CA3AF]" />
-            <p className="text-sm font-bold text-[#111827]">
-              No CNC tools matched your active filters
+        {/* Product Grid or List */}
+        {result.products.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#FAF6E8]/50 px-6 py-16 text-center">
+            <h3 className="text-base font-bold text-[#111827]">
+              No matching CNC tools found
+            </h3>
+            <p className="mt-1.5 text-sm text-[#6B7280]">
+              Try adjusting your price range, availability toggle, or brand
+              filters.
             </p>
-            <p className="text-xs text-[#6B7280]">
-              Try clearing one or more technical filters or expanding the price range.
-            </p>
-            {chips.length > 0 && (
-              <Button type="button" size="sm" onClick={clearAllFilters}>
-                Clear all filters
+            {activeFilterCount > 0 && (
+              <Button
+                type="button"
+                onClick={clearAllFilters}
+                className="mt-4"
+              >
+                Reset all filters
               </Button>
             )}
           </div>
+        ) : viewMode === "list" ? (
+          <div className="flex flex-col gap-3">
+            {result.products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                viewMode="list"
+              />
+            ))}
+          </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {result.products.map((product) => (
+              <ProductCard key={product.id} product={product} viewMode="grid" />
             ))}
           </div>
         )}
 
-        {/* URL-Synced Pagination */}
-        {totalPages > 1 && (
-          <nav
-            className="flex flex-wrap items-center justify-center gap-1.5 border-t border-[#E5E7EB] pt-5"
-            aria-label="Pagination"
-          >
+        {/* Pagination */}
+        {result.totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 pt-4">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={page <= 1}
-              onClick={() => pushQuery({ ...appliedFilters, page: page - 1 })}
+              disabled={result.page <= 1}
+              onClick={() => setPage(result.page - 1)}
             >
               <ChevronLeft className="h-4 w-4" />
               Prev
             </Button>
-
-            {Array.from({ length: totalPages }).map((_, idx) => {
-              const pNum = idx + 1;
-              return (
-                <Button
-                  key={pNum}
-                  type="button"
-                  size="sm"
-                  variant={pNum === page ? "default" : "outline"}
-                  onClick={() => pushQuery({ ...appliedFilters, page: pNum })}
-                >
-                  {pNum}
-                </Button>
-              );
-            })}
-
+            <div className="flex items-center gap-1">
+              {Array.from({ length: result.totalPages }, (_, i) => i + 1).map(
+                (pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => setPage(pageNum)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                      pageNum === result.page
+                        ? "bg-[#FFD400] text-[#111827]"
+                        : "border border-[#E5E7EB] bg-white text-[#4B5563] hover:bg-[#FAF6E8]"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                )
+              )}
+            </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={page >= totalPages}
-              onClick={() => pushQuery({ ...appliedFilters, page: page + 1 })}
+              disabled={result.page >= result.totalPages}
+              onClick={() => setPage(result.page + 1)}
             >
               Next
               <ChevronRight className="h-4 w-4" />
             </Button>
-          </nav>
+          </div>
         )}
       </div>
+
+      {/* Mobile Slide-Over Filters Drawer */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+          <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#FAF6E8] px-4 py-3.5">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-[#111827]">
+                <Filter className="h-4 w-4 text-[#D97706]" />
+                Filters
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close filters"
+                className="rounded-md p-1 text-[#4B5563] hover:bg-white cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-2">
+              {renderSidebarContent()}
+            </div>
+            <div className="border-t border-[#E5E7EB] p-4">
+              <Button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="w-full"
+              >
+                View {result.totalCount} Tools
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -226,7 +226,7 @@ export function CouponsManagerClient({
                 {coupons.map((coupon) => (
                   <tr key={coupon.id} className="hover:bg-[#F9FAFB]">
                     <td className="px-4 py-3">
-                      <div className="inline-flex items-center gap-1.5 rounded border border-[#0F2942]/20 bg-[#F9FAFB] px-2.5 py-1 font-mono font-bold text-[#0F2942]">
+                      <div className="inline-flex items-center gap-1.5 rounded border border-[#111827]/20 bg-[#F9FAFB] px-2.5 py-1 font-mono font-bold text-[#111827]">
                         <TicketPercent className="h-3.5 w-3.5 text-[#F59E0B]" />
                         {coupon.code}
                       </div>
@@ -393,7 +393,7 @@ export function CouponsManagerClient({
                   type="checkbox"
                   checked={isFirstOrderOnly}
                   onChange={(e) => setIsFirstOrderOnly(e.target.checked)}
-                  className="h-4 w-4 accent-[#0F2942]"
+                  className="h-4 w-4 accent-[#111827]"
                 />
                 First order only eligibility
               </label>
@@ -403,7 +403,7 @@ export function CouponsManagerClient({
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="h-4 w-4 accent-[#0F2942]"
+                  className="h-4 w-4 accent-[#111827]"
                 />
                 Coupon active immediately
               </label>

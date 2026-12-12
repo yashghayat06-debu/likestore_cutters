@@ -24,22 +24,22 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
       <nav className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-        <Link href="/" className="hover:text-[#0F2942]">
+        <Link href="/" className="hover:text-[#111827]">
           Home
         </Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="font-semibold text-[#111827]">Industrial Deals</span>
       </nav>
 
-      <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-5">
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#FAF6E8] p-5 sm:p-6">
         <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#111827]">
-          <Tag className="h-5 w-5 text-[#F59E0B]" />
+          <Tag className="h-5 w-5 text-[#D97706]" />
           Direct Factory Deals &amp; Price Drops
         </h1>
-        <p className="mt-1 text-xs text-[#6B7280]">
+        <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">
           Use code{" "}
-          <span className="font-mono font-bold text-[#0F2942]">FIRST100</span>{" "}
-          for ₹100 flat off your first order · Showing {result.totalCount}{" "}
+          <span className="rounded bg-[#FFD400] px-1.5 py-0.5 font-mono font-bold text-[#111827]">FIRST100</span>{" "}
+          for ₹100 flat off your first order (min. ₹1,000.00) · Showing {result.totalCount}{" "}
           discounted tools
         </p>
       </div>

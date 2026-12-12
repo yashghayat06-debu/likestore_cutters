@@ -2,18 +2,21 @@ import { StoreHeader } from "@/components/store/store-header";
 import { TrustStrip } from "@/components/store/trust-strip";
 import { StoreFooter } from "@/components/store/store-footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
+import { WhatsAppWidget } from "@/components/store/whatsapp-widget";
 import { getAllBrands, getMegaMenuCategories } from "@/lib/catalog";
 import { getSession } from "@/lib/auth";
+import { getSiteContentConfig } from "@/lib/store-settings";
 
 export default async function StoreLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [categories, brands, session] = await Promise.all([
+  const [categories, brands, session, siteContent] = await Promise.all([
     getMegaMenuCategories(),
     getAllBrands(),
     getSession(),
+    getSiteContentConfig(),
   ]);
 
   return (
@@ -23,11 +26,24 @@ export default async function StoreLayout({
         brands={brands}
         userName={session?.name ?? null}
         userRole={session?.role ?? null}
+        announcementText={siteContent.announcementText}
+        announcementCode={siteContent.announcementCode}
+        phone={siteContent.phone}
       />
       <main className="flex-1">{children}</main>
       <TrustStrip />
-      <StoreFooter />
-      <MobileBottomNav userName={session?.name ?? null} />
+      <StoreFooter
+        address={siteContent.address}
+        phone={siteContent.phone}
+        email={siteContent.email}
+        whatsappNumber={siteContent.whatsappNumber}
+        operatingHours={siteContent.operatingHours}
+      />
+      <WhatsAppWidget whatsappNumber={siteContent.whatsappNumber} />
+      <MobileBottomNav
+        userName={session?.name ?? null}
+        userRole={session?.role ?? null}
+      />
     </div>
   );
 }

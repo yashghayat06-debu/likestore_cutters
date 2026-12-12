@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminProductPayloadSchema } from "@/lib/validators";
 
 interface ProductRouteContext {
@@ -64,6 +65,20 @@ export async function PATCH(request: Request, context: ProductRouteContext) {
           },
           variants: { orderBy: { price: "asc" } },
         },
+      });
+
+      if (!updated) {
+        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      }
+
+      await writeAuditLog({
+        actorUserId: auth.session.userId,
+        actorEmail: auth.session.email,
+        action: "PRODUCT_STOCK_TOGGLE",
+        entityType: "Product",
+        entityId: updated.id,
+        details: { title: updated.title, nextQty },
+        request,
       });
 
       return NextResponse.json({ product: updated });
@@ -134,15 +149,6 @@ export async function PATCH(request: Request, context: ProductRouteContext) {
       );
 
       for (const removed of removedVariants) {
-        const orderRefs = await tx.orderItem.count({
-          where: { variantId: removed.id },
-        });
-        if (orderRefs > 0) {
-          throw new ProductAdminError(
-            409,
-            `Variant "${removed.sku}" has existing orders and cannot be deleted. Set its stock to 0 instead.`
-          );
-        }
         await tx.productVariant.delete({ where: { id: removed.id } });
       }
 
@@ -190,6 +196,7 @@ export async function PATCH(request: Request, context: ProductRouteContext) {
           categoryId: data.categoryId,
           specsJson: JSON.stringify(data.specs),
           imagesJson: JSON.stringify(data.images),
+          documentsJson: JSON.stringify(data.documents),
           isNewArrival: data.isNewArrival,
           isFeatured: data.isFeatured,
         },
@@ -206,6 +213,16 @@ export async function PATCH(request: Request, context: ProductRouteContext) {
           variants: { orderBy: { price: "asc" } },
         },
       });
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "PRODUCT_UPDATE",
+      entityType: "Product",
+      entityId: updated.id,
+      details: { title: updated.title, slug: updated.slug },
+      request,
     });
 
     return NextResponse.json({ product: updated });
@@ -228,21 +245,15 @@ export async function DELETE(_request: Request, context: ProductRouteContext) {
   try {
     const { id } = await context.params;
 
-    const orderRefCount = await prisma.orderItem.count({
-      where: { productId: id },
-    });
-
-    if (orderRefCount > 0) {
-      return NextResponse.json(
-        {
-          error:
-            "Cannot delete product with existing order history. Use 'Mark Sold Out' instead.",
-        },
-        { status: 409 }
-      );
-    }
-
     await prisma.product.delete({ where: { id } });
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "PRODUCT_DELETE",
+      entityType: "Product",
+      entityId: id,
+      request: _request,
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Admin product DELETE error:", err);

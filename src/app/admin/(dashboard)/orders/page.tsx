@@ -40,6 +40,7 @@ export default async function AdminOrdersPage({
     sgstAmount: o.sgstAmount,
     igstAmount: o.igstAmount,
     totalAmount: o.totalAmount,
+    refundedAmount: o.refundedAmount,
     paymentMethod: o.paymentMethod,
     paymentStatus: o.paymentStatus,
     fulfillmentStatus: o.fulfillmentStatus,

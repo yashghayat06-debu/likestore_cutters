@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminCouponPayloadSchema } from "@/lib/validators";
 
 interface CouponRouteContext {
@@ -39,7 +40,26 @@ export async function PATCH(request: Request, context: CouponRouteContext) {
         where: { id },
         data: { isActive: toggleParsed.data.isActive },
       });
-      return NextResponse.json({ coupon: updated });
+      await writeAuditLog({
+        actorUserId: auth.session.userId,
+        actorEmail: auth.session.email,
+        action: "COUPON_TOGGLE",
+        entityType: "Coupon",
+        entityId: updated.id,
+        details: { code: updated.code, isActive: updated.isActive },
+        request,
+      });
+      await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "COUPON_UPDATE",
+      entityType: "Coupon",
+      entityId: updated.id,
+      details: { code: updated.code },
+      request,
+    });
+
+    return NextResponse.json({ coupon: updated });
     }
 
     const parsed = adminCouponPayloadSchema.safeParse(body);
@@ -68,6 +88,16 @@ export async function PATCH(request: Request, context: CouponRouteContext) {
       data: parsed.data,
     });
 
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "COUPON_UPDATE",
+      entityType: "Coupon",
+      entityId: updated.id,
+      details: { code: updated.code },
+      request,
+    });
+
     return NextResponse.json({ coupon: updated });
   } catch (err) {
     console.error("Admin coupon PATCH error:", err);
@@ -85,6 +115,14 @@ export async function DELETE(_request: Request, context: CouponRouteContext) {
   try {
     const { id } = await context.params;
     await prisma.coupon.delete({ where: { id } });
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "COUPON_DELETE",
+      entityType: "Coupon",
+      entityId: id,
+      request: _request,
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Admin coupon DELETE error:", err);

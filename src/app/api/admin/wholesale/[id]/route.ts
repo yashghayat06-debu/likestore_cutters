@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminWholesalePatchSchema } from "@/lib/validators";
 
 interface WholesaleRouteContext {
@@ -39,6 +40,16 @@ export async function PATCH(request: Request, context: WholesaleRouteContext) {
     const updated = await prisma.wholesaleInquiry.update({
       where: { id },
       data: { status: parsed.data.status },
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "WHOLESALE_STATUS_UPDATE",
+      entityType: "WholesaleInquiry",
+      entityId: updated.id,
+      details: { companyName: updated.companyName, status: updated.status },
+      request,
     });
 
     return NextResponse.json({ inquiry: updated });

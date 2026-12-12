@@ -107,7 +107,7 @@ export async function OrderConfirmationView({
               {address && (
                 <div className="space-y-1 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
                   <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                    <Truck className="h-3.5 w-3.5 text-[#0F2942]" />
+                    <Truck className="h-3.5 w-3.5 text-[#D97706]" />
                     Shipping Address &amp; Dispatch
                   </p>
                   <p>{address.fullName}</p>
@@ -122,7 +122,7 @@ export async function OrderConfirmationView({
                     Phone: +91-{address.phone}
                   </p>
                   {order.awbNumber && (
-                    <p className="pt-1 font-mono font-semibold text-[#0F2942]">
+                    <p className="pt-1 font-mono font-semibold text-[#111827]">
                       {order.courierName} · AWB: {order.awbNumber}
                     </p>
                   )}

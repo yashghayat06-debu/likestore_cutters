@@ -78,44 +78,44 @@ export default function ContactUsPage() {
           <Card className="lg:col-span-5">
             <CardHeader className="border-b border-[#E5E7EB]">
               <CardTitle className="text-xl font-extrabold text-[#111827]">
-                Contact Jaibros | HMRPL Support
+                Contact Likestore Cutters Support
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5 pt-5 text-xs sm:text-sm text-[#374151]">
               <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#0F2942]" />
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
                 <div>
                   <p className="font-bold text-[#111827]">
                     Registered Office &amp; Dispatch Warehouse
                   </p>
                   <p className="text-xs leading-relaxed text-[#4B5563]">
-                    HMRPL Industrial Tooling Pvt. Ltd., Plot 44, Okhla
-                    Industrial Estate Phase III &amp; Chawri Bazar, New Delhi -
-                    110020
+                    Likestore Cutters Industrial Tooling Pvt. Ltd., Plot 44,
+                    Okhla Industrial Estate Phase III &amp; Chawri Bazar, New
+                    Delhi - 110020
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#0F2942]" />
+                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
                 <div>
                   <p className="font-bold text-[#111827]">Support &amp; Sales Email</p>
                   <a
-                    href="mailto:sales@jaibrosclone.com"
-                    className="text-xs font-semibold text-[#0F2942] hover:underline"
+                    href="mailto:support@likestorecutters.in"
+                    className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
-                    sales@jaibrosclone.com
+                    support@likestorecutters.in
                   </a>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-[#0F2942]" />
+                <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
                 <div>
                   <p className="font-bold text-[#111827]">Tooling Helpline</p>
                   <a
                     href="tel:+911145008800"
-                    className="text-xs font-semibold text-[#0F2942] hover:underline"
+                    className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
                     +91-11-4500-8800
                   </a>
@@ -123,11 +123,11 @@ export default function ContactUsPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#0F2942]" />
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
                 <div>
                   <p className="font-bold text-[#111827]">Business Hours</p>
                   <p className="text-xs text-[#4B5563]">
-                    Monday – Saturday: 9:30 AM to 6:30 PM IST
+                    Monday – Saturday: 10:00 AM to 7:00 PM IST
                   </p>
                 </div>
               </div>
@@ -138,7 +138,7 @@ export default function ContactUsPage() {
                   <span>
                     <strong>Order Support Reminder:</strong> Always include your
                     Order Number (e.g.{" "}
-                    <span className="font-mono font-bold">#HMR1001</span>) for
+                    <span className="font-mono font-bold">#LSC1001</span>) for
                     faster dispatch or GST invoice assistance.
                   </span>
                 </p>
@@ -156,7 +156,7 @@ export default function ContactUsPage() {
                   asChild
                 >
                   <a
-                    href="https://wa.me/911145008800?text=Hello%20Jaibros%20Support%2C%20I%20need%20help%20with%20CNC%20tooling."
+                    href="https://wa.me/911145008800?text=Hello%20Likestore%20Cutters%20Support%2C%20I%20need%20help%20with%20CNC%20tooling."
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -230,7 +230,7 @@ export default function ContactUsPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="cntOrder">
-                      Order Number (Optional, e.g. #HMR1001)
+                      Order Number (Optional, e.g. #LSC1001)
                     </Label>
                     <Input
                       id="cntOrder"
@@ -241,7 +241,7 @@ export default function ContactUsPage() {
                           orderNumber: e.target.value.toUpperCase(),
                         })
                       }
-                      placeholder="#HMR1001"
+                      placeholder="#LSC1001"
                       className="font-mono"
                     />
                   </div>
@@ -271,7 +271,7 @@ export default function ContactUsPage() {
                       setForm({ ...form, message: e.target.value })
                     }
                     placeholder="Share your order number, part SKU, or technical question..."
-                    className="w-full rounded-md border border-[#E5E7EB] bg-white p-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                    className="w-full rounded-md border border-[#E5E7EB] bg-white p-3 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
                   />
                 </div>
 

@@ -5,6 +5,10 @@ import type { ProductCardData } from "@/types/catalog";
 
 export const SORT_OPTIONS = [
   "featured",
+  "relevant",
+  "bestselling",
+  "alpha-asc",
+  "alpha-desc",
   "price-asc",
   "price-desc",
   "newest",
@@ -28,6 +32,7 @@ export interface ParsedCatalogQuery {
   q: string;
   subs: string[];
   brands: string[];
+  availability: "all" | "in-stock" | "out-of-stock";
   inStock: boolean;
   minPrice?: number;
   maxPrice?: number;
@@ -39,6 +44,8 @@ export interface ParsedCatalogQuery {
 export interface FacetedCatalogResult {
   products: ProductCardData[];
   totalCount: number;
+  inStockCount: number;
+  outOfStockCount: number;
   page: number;
   pageSize: number;
   totalPages: number;
@@ -54,6 +61,7 @@ const rawParamsSchema = z.object({
   sub: z.union([z.string(), z.array(z.string())]).optional(),
   brand: z.union([z.string(), z.array(z.string())]).optional(),
   inStock: z.string().optional(),
+  availability: z.enum(["all", "in-stock", "out-of-stock"]).optional(),
   minPrice: z.string().optional(),
   maxPrice: z.string().optional(),
   spec: z.union([z.string(), z.array(z.string())]).optional(),
@@ -89,13 +97,13 @@ export function parseCatalogSearchParams(
   const maxRaw = data.maxPrice ? Number(data.maxPrice) : undefined;
   const pageRaw = data.page ? Number.parseInt(data.page, 10) : 1;
 
-  const specTokens = Array.isArray(data.spec)
+  const tokenList = Array.isArray(data.spec)
     ? data.spec
     : data.spec
       ? [data.spec]
       : [];
 
-  const specs = specTokens
+  const specs = tokenList
     .map((token) => {
       const sepIndex = token.indexOf("::");
       if (sepIndex <= 0) return null;
@@ -108,11 +116,16 @@ export function parseCatalogSearchParams(
       Boolean(entry && entry.key && entry.value)
     );
 
+  const inStockLegacy = data.inStock === "1" || data.inStock === "true";
+  const availability =
+    data.availability ?? (inStockLegacy ? "in-stock" : "all");
+
   return {
     q: (data.q ?? "").trim(),
     subs: toArray(data.sub),
     brands: toArray(data.brand),
-    inStock: data.inStock === "1" || data.inStock === "true",
+    availability,
+    inStock: availability === "in-stock",
     minPrice:
       minRaw !== undefined && Number.isFinite(minRaw) && minRaw >= 0
         ? minRaw
@@ -131,18 +144,15 @@ const PRIORITY_SPEC_KEYS = [
   "Standard",
   "Grade",
   "Coating",
-  "Hardness Rating",
   "Hardness",
   "Taper",
   "Spindle Taper",
-  "Taper Fit",
   "Taper Compatibility",
   "Series",
   "Material",
   "Flutes",
   "Coolant",
   "Runout Accuracy",
-  "Thread Standard",
 ];
 
 function getMinPrice(product: ProductCardData): number {
@@ -197,23 +207,14 @@ export async function queryFacetedCatalog(options: {
       gstRate: true,
       specsJson: true,
       imagesJson: true,
+      documentsJson: true,
       isNewArrival: true,
       isFeatured: true,
       rating: true,
       reviewCount: true,
       createdAt: true,
-      category: {
-        select: {
-          name: true,
-          slug: true,
-        },
-      },
-      brand: {
-        select: {
-          name: true,
-          slug: true,
-        },
-      },
+      category: { select: { name: true, slug: true } },
+      brand: { select: { name: true, slug: true } },
       variants: {
         select: {
           id: true,
@@ -230,7 +231,6 @@ export async function queryFacetedCatalog(options: {
     },
   });
 
-  // Scope by deals or search keyword first so facets accurately reflect the collection/search scope
   const qLower = query.q.toLowerCase();
   const scopedProducts: RawProductRow[] = baseProducts.filter((p) => {
     if (onlyDeals && !p.variants.some((v) => v.mrp > v.price)) {
@@ -250,7 +250,6 @@ export async function queryFacetedCatalog(options: {
       ...p.variants.flatMap((v) => [v.sku, v.optionValue]),
     ];
 
-    // Also match normalized alphanumeric search (e.g., DIN6499B matches "DIN 6499B")
     const qNormalized = qLower.replace(/[\s-]+/g, "");
     return haystacks.some((text) => {
       const lower = text.toLowerCase();
@@ -259,14 +258,18 @@ export async function queryFacetedCatalog(options: {
     });
   });
 
-  // Compute dynamic facets from scopedProducts
   const subCounts = new Map<string, { label: string; count: number }>();
   const brandCounts = new Map<string, { label: string; count: number }>();
   const specValueCounts = new Map<string, Map<string, number>>();
   let minBound = Number.POSITIVE_INFINITY;
   let maxBound = 0;
+  let inStockCount = 0;
+  let outOfStockCount = 0;
 
   for (const product of scopedProducts) {
+    if (hasStock(product)) inStockCount++;
+    else outOfStockCount++;
+
     const subKey = product.category.slug;
     const prevSub = subCounts.get(subKey);
     subCounts.set(subKey, {
@@ -327,7 +330,6 @@ export async function queryFacetedCatalog(options: {
     .slice(0, 5)
     .map(({ key, options: opts }) => ({ key, options: opts }));
 
-  // Apply interactive user filters
   const filtered = scopedProducts.filter((product) => {
     if (query.subs.length > 0 && !query.subs.includes(product.category.slug)) {
       return false;
@@ -335,7 +337,10 @@ export async function queryFacetedCatalog(options: {
     if (query.brands.length > 0 && !query.brands.includes(product.brand.slug)) {
       return false;
     }
-    if (query.inStock && !hasStock(product)) {
+    if (query.availability === "in-stock" && !hasStock(product)) {
+      return false;
+    }
+    if (query.availability === "out-of-stock" && hasStock(product)) {
       return false;
     }
     const price = getMinPrice(product);
@@ -367,21 +372,29 @@ export async function queryFacetedCatalog(options: {
     return true;
   });
 
-  // Sort filtered results
   const sorted = [...filtered].sort((a, b) => {
     switch (query.sort) {
       case "price-asc":
         return getMinPrice(a) - getMinPrice(b);
       case "price-desc":
         return getMinPrice(b) - getMinPrice(a);
+      case "alpha-asc":
+        return a.title.localeCompare(b.title);
+      case "alpha-desc":
+        return b.title.localeCompare(a.title);
       case "newest":
         if (a.isNewArrival !== b.isNewArrival) {
           return a.isNewArrival ? -1 : 1;
         }
         return b.createdAt.getTime() - a.createdAt.getTime();
+      case "bestselling":
       case "rating":
+        if (b.reviewCount !== a.reviewCount && query.sort === "bestselling") {
+          return b.reviewCount - a.reviewCount;
+        }
         if (b.rating !== a.rating) return b.rating - a.rating;
         return b.reviewCount - a.reviewCount;
+      case "relevant":
       case "featured":
       default:
         if (a.isFeatured !== b.isFeatured) {
@@ -406,6 +419,7 @@ export async function queryFacetedCatalog(options: {
       hsnCode: item.hsnCode,
       gstRate: item.gstRate,
       imagesJson: item.imagesJson,
+      documentsJson: item.documentsJson,
       isNewArrival: item.isNewArrival,
       isFeatured: item.isFeatured,
       rating: item.rating,
@@ -418,6 +432,8 @@ export async function queryFacetedCatalog(options: {
   return {
     products: paginated,
     totalCount,
+    inStockCount,
+    outOfStockCount,
     page: safePage,
     pageSize,
     totalPages,

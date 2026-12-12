@@ -12,6 +12,8 @@ import {
   FileText,
   PackagePlus,
   CheckCircle2,
+  Users,
+  Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -46,18 +48,29 @@ export interface LowStockVariantRow {
   productSlug: string;
 }
 
+export interface OverviewAuditLogRow {
+  id: string;
+  actorEmail: string | null;
+  action: string;
+  entityType: string;
+  createdAt: string;
+}
+
 interface AdminOverviewClientProps {
   kpis: {
     totalRevenue: number;
     paidRevenue: number;
+    refundedRevenue?: number;
     ordersToday: number;
     totalOrders: number;
+    totalCustomers?: number;
     lowStockCount: number;
     openRfqsCount: number;
     newRfqsCount: number;
   };
   recentOrders: OverviewOrderRow[];
   lowStockVariants: LowStockVariantRow[];
+  recentAuditLogs?: OverviewAuditLogRow[];
 }
 
 function getFulfillmentBadgeVariant(status: string) {
@@ -70,6 +83,7 @@ export function AdminOverviewClient({
   kpis,
   recentOrders,
   lowStockVariants: initialLowStock,
+  recentAuditLogs = [],
 }: AdminOverviewClientProps) {
   const router = useRouter();
   const [variants, setVariants] = useState(initialLowStock);
@@ -131,7 +145,7 @@ export function AdminOverviewClient({
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
-            <Link href="/admin/import">Bulk CSV Import</Link>
+            <Link href="/admin/import">Upload (PDF / Image / CSV)</Link>
           </Button>
           <Button size="sm" asChild>
             <Link href="/admin/products">Manage Products</Link>
@@ -140,7 +154,7 @@ export function AdminOverviewClient({
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-start justify-between">
@@ -152,10 +166,13 @@ export function AdminOverviewClient({
                   {formatINR(kpis.totalRevenue)}
                 </p>
                 <p className="mt-1 text-[11px] text-[#059669]">
-                  Paid confirmed: {formatINR(kpis.paidRevenue)}
+                  Paid: {formatINR(kpis.paidRevenue)}
+                  {typeof kpis.refundedRevenue === "number" && kpis.refundedRevenue > 0
+                    ? ` · Refunded: ${formatINR(kpis.refundedRevenue)}`
+                    : ""}
                 </p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#0F2942]/10 text-[#0F2942]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#FAF6E8] text-[#D97706]">
                 <IndianRupee className="h-5 w-5" />
               </div>
             </div>
@@ -178,6 +195,30 @@ export function AdminOverviewClient({
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#ECFDF5] text-[#065F46]">
                 <ShoppingBag className="h-5 w-5" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-medium text-[#6B7280]">
+                  Total Customers
+                </p>
+                <p className="mt-1.5 font-mono text-2xl font-extrabold text-[#111827]">
+                  {kpis.totalCustomers ?? 0}
+                </p>
+                <Link
+                  href="/admin/customers"
+                  className="mt-1 inline-block text-[11px] font-semibold text-[#D97706] hover:underline"
+                >
+                  Manage accounts →
+                </Link>
+              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#FAF6E8] text-[#111827]">
+                <Users className="h-5 w-5" />
               </div>
             </div>
           </CardContent>
@@ -234,7 +275,7 @@ export function AdminOverviewClient({
             <CardTitle className="text-sm font-bold">Recent Orders</CardTitle>
             <Link
               href="/admin/orders"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] hover:underline"
             >
               View All Orders
               <ArrowRight className="h-3.5 w-3.5" />
@@ -255,7 +296,7 @@ export function AdminOverviewClient({
                 <tbody className="divide-y divide-[#E5E7EB]">
                   {recentOrders.map((order) => (
                     <tr key={order.id} className="hover:bg-[#F9FAFB]">
-                      <td className="px-4 py-3 font-mono font-bold text-[#0F2942]">
+                      <td className="px-4 py-3 font-mono font-bold text-[#111827]">
                         <div>{order.orderNumber}</div>
                         <div className="font-sans text-[11px] font-normal text-[#6B7280]">
                           {order.itemCount} item{order.itemCount > 1 ? "s" : ""}
@@ -304,7 +345,7 @@ export function AdminOverviewClient({
                             <Link
                               href={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
                             >
-                              <FileText className="h-3.5 w-3.5 text-[#0F2942]" />
+                              <FileText className="h-3.5 w-3.5 text-[#111827]" />
                             </Link>
                           </Button>
                         </div>
@@ -331,12 +372,12 @@ export function AdminOverviewClient({
         <Card className="xl:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between border-b border-[#E5E7EB] py-3.5">
             <CardTitle className="flex items-center gap-2 text-sm font-bold">
-              <PackagePlus className="h-4 w-4 text-[#0F2942]" />
+              <PackagePlus className="h-4 w-4 text-[#111827]" />
               Low Stock Quick-Restock
             </CardTitle>
             <Link
               href="/admin/products"
-              className="text-xs font-semibold text-[#0F2942] hover:underline"
+              className="text-xs font-semibold text-[#111827] hover:underline"
             >
               Full Catalog
             </Link>
@@ -360,7 +401,7 @@ export function AdminOverviewClient({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs font-bold text-[#0F2942]">
+                          <span className="font-mono text-xs font-bold text-[#111827]">
                             {v.sku}
                           </span>
                           <Badge variant={v.stockQty === 0 ? "soldOut" : isLow ? "newArrival" : "inStock"}>
@@ -426,6 +467,52 @@ export function AdminOverviewClient({
           </CardContent>
         </Card>
       </div>
+
+      {/* Recent Admin Audit Feed */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between border-b border-[#E5E7EB] py-3.5">
+          <CardTitle className="flex items-center gap-2 text-sm font-bold">
+            <Activity className="h-4 w-4 text-[#D97706]" />
+            Recent Admin Audit Log
+          </CardTitle>
+          <Link
+            href="/admin/audit-logs"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#D97706] hover:underline"
+          >
+            Full Audit Trail
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent className="p-0">
+          {recentAuditLogs.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs text-[#6B7280]">
+              No admin events logged yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#E5E7EB]">
+              {recentAuditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {log.action}
+                    </Badge>
+                    <span className="font-semibold text-[#111827]">
+                      {log.actorEmail ?? "System"}
+                    </span>
+                    <span className="text-[#6B7280]">on {log.entityType}</span>
+                  </div>
+                  <span className="text-[11px] text-[#6B7280]">
+                    {new Date(log.createdAt).toLocaleString("en-IN")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

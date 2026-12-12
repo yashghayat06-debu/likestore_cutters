@@ -60,8 +60,14 @@ export interface AdminOrderRow {
   sgstAmount: number;
   igstAmount: number;
   totalAmount: number;
+  refundedAmount?: number;
   paymentMethod: string;
-  paymentStatus: "PENDING" | "PAID" | "FAILED";
+  paymentStatus:
+    | "PENDING"
+    | "PAID"
+    | "FAILED"
+    | "REFUNDED"
+    | "PARTIALLY_REFUNDED";
   fulfillmentStatus:
     | "CONFIRMED"
     | "PACKED"
@@ -122,6 +128,19 @@ export function OrdersManagerClient({
   );
   const [draftAwb, setDraftAwb] = useState(initialMatch?.awbNumber ?? "");
   const [saving, setSaving] = useState(false);
+  const [refundAmount, setRefundAmount] = useState(
+    initialMatch
+      ? String(
+          Math.max(
+            0,
+            initialMatch.totalAmount - (initialMatch.refundedAmount ?? 0)
+          )
+        )
+      : ""
+  );
+  const [refundReason, setRefundReason] = useState("");
+  const [restockItems, setRestockItems] = useState(false);
+  const [refundBusy, setRefundBusy] = useState(false);
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -155,7 +174,70 @@ export function OrdersManagerClient({
     setDraftPaymentStatus(order.paymentStatus);
     setDraftCourier(order.courierName ?? "");
     setDraftAwb(order.awbNumber ?? "");
+    const remaining = Math.max(0, order.totalAmount - (order.refundedAmount ?? 0));
+    setRefundAmount(remaining > 0 ? String(remaining) : "");
+    setRefundReason("");
+    setRestockItems(false);
     setDrawerError(null);
+  };
+
+  const handleProcessRefund = async () => {
+    if (!selectedOrder) return;
+    const amt = Number(refundAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setDrawerError("Enter a valid positive refund amount in INR.");
+      return;
+    }
+    if (refundReason.trim().length < 3) {
+      setDrawerError("Enter a clear reason for issuing this refund.");
+      return;
+    }
+
+    setRefundBusy(true);
+    setDrawerError(null);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${selectedOrder.id}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: amt,
+          reason: refundReason.trim(),
+          restockItems,
+        }),
+      });
+      const data = (await res.json()) as {
+        order?: AdminOrderRow;
+        gatewayMode?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.order) {
+        setDrawerError(data.error ?? "Failed to process refund.");
+        return;
+      }
+
+      const updatedOrder: AdminOrderRow = {
+        ...selectedOrder,
+        paymentStatus: data.order.paymentStatus,
+        fulfillmentStatus: data.order.fulfillmentStatus,
+        refundedAmount: data.order.refundedAmount,
+      };
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+      );
+      setSelectedOrder(updatedOrder);
+      setDraftPaymentStatus(updatedOrder.paymentStatus);
+      setDraftStatus(updatedOrder.fulfillmentStatus);
+      setRefundReason("");
+      setToast(
+        `Refunded ${formatINR(amt)} on ${updatedOrder.orderNumber} (${data.gatewayMode ?? "processed"}).`
+      );
+      router.refresh();
+    } catch {
+      setDrawerError("Network error while processing refund.");
+    } finally {
+      setRefundBusy(false);
+    }
   };
 
   const handleSaveOrder = async (e: React.FormEvent) => {
@@ -244,7 +326,7 @@ export function OrdersManagerClient({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search #HMR1001, customer, phone, AWB, or GSTIN..."
+              placeholder="Search #LSC1001, customer, phone, AWB, or GSTIN..."
               className="pl-9 text-xs"
             />
           </div>
@@ -259,6 +341,8 @@ export function OrdersManagerClient({
                 <SelectItem value="PAID">Paid</SelectItem>
                 <SelectItem value="PENDING">Pending</SelectItem>
                 <SelectItem value="FAILED">Failed</SelectItem>
+                <SelectItem value="PARTIALLY_REFUNDED">Partially Refunded</SelectItem>
+                <SelectItem value="REFUNDED">Refunded</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -307,7 +391,7 @@ export function OrdersManagerClient({
                       <button
                         type="button"
                         onClick={() => openOrderDrawer(order)}
-                        className="font-mono font-bold text-[#0F2942] hover:underline cursor-pointer"
+                        className="font-mono font-bold text-[#111827] hover:underline cursor-pointer"
                       >
                         {order.orderNumber}
                       </button>
@@ -329,7 +413,7 @@ export function OrdersManagerClient({
                         +91-{order.customerPhone}
                       </div>
                       {order.gstin && (
-                        <div className="font-mono text-[11px] text-[#0F2942]">
+                        <div className="font-mono text-[11px] text-[#111827]">
                           GSTIN: {order.gstin}
                         </div>
                       )}
@@ -360,7 +444,7 @@ export function OrdersManagerClient({
                           <div className="font-medium text-[#111827]">
                             {order.courierName || "Courier Assigned"}
                           </div>
-                          <div className="font-mono text-[11px] font-bold text-[#0F2942]">
+                          <div className="font-mono text-[11px] font-bold text-[#111827]">
                             {order.awbNumber}
                           </div>
                         </div>
@@ -426,7 +510,7 @@ export function OrdersManagerClient({
             <>
               <SheetHeader className="bg-[#F9FAFB] px-5 py-4 pr-12">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <SheetTitle className="font-mono text-lg font-extrabold text-[#0F2942]">
+                  <SheetTitle className="font-mono text-lg font-extrabold text-[#111827]">
                     Order {selectedOrder.orderNumber}
                   </SheetTitle>
                   <Badge
@@ -454,9 +538,9 @@ export function OrdersManagerClient({
                 {/* Fulfillment Update Form */}
                 <form
                   onSubmit={(e) => void handleSaveOrder(e)}
-                  className="space-y-4 rounded-md border border-[#0F2942]/20 bg-[#F9FAFB] p-4"
+                  className="space-y-4 rounded-md border border-[#111827]/20 bg-[#F9FAFB] p-4"
                 >
-                  <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F2942]">
+                  <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#111827]">
                     <PackageCheck className="h-4 w-4" />
                     Update Dispatch &amp; AWB Tracking
                   </h3>
@@ -504,6 +588,8 @@ export function OrdersManagerClient({
                           <SelectItem value="PAID">PAID</SelectItem>
                           <SelectItem value="PENDING">PENDING</SelectItem>
                           <SelectItem value="FAILED">FAILED</SelectItem>
+                          <SelectItem value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED</SelectItem>
+                          <SelectItem value="REFUNDED">REFUNDED</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -523,7 +609,7 @@ export function OrdersManagerClient({
                           key={preset}
                           type="button"
                           onClick={() => setDraftCourier(preset)}
-                          className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] hover:border-[#0F2942] cursor-pointer"
+                          className="rounded border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] hover:border-[#111827] cursor-pointer"
                         >
                           {preset}
                         </button>
@@ -566,6 +652,65 @@ export function OrdersManagerClient({
                   </div>
                 </form>
 
+                {(selectedOrder.paymentStatus === "PAID" ||
+                  selectedOrder.paymentStatus === "PARTIALLY_REFUNDED") && (
+                  <div className="space-y-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2]/60 p-4 text-xs">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold uppercase tracking-wide text-[#991B1B]">
+                        Process Refund
+                      </h4>
+                      <span className="font-mono text-[11px] font-semibold text-[#7F1D1D]">
+                        Refunded: {formatINR(selectedOrder.refundedAmount ?? 0)} /{" "}
+                        {formatINR(selectedOrder.totalAmount)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="rfAmt">Refund Amount (₹)</Label>
+                        <Input
+                          id="rfAmt"
+                          type="number"
+                          step="0.01"
+                          min="1"
+                          value={refundAmount}
+                          onChange={(e) => setRefundAmount(e.target.value)}
+                          className="bg-white font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="rfReason">Reason *</Label>
+                        <Input
+                          id="rfReason"
+                          value={refundReason}
+                          onChange={(e) => setRefundReason(e.target.value)}
+                          placeholder="Customer return / defective item"
+                          className="bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-[11px] font-medium text-[#7F1D1D]">
+                      <input
+                        type="checkbox"
+                        checked={restockItems}
+                        onChange={(e) => setRestockItems(e.target.checked)}
+                      />
+                      Restore line-item variant stock quantities if full refund
+                    </label>
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={refundBusy}
+                      onClick={() => void handleProcessRefund()}
+                    >
+                      {refundBusy ? "Processing Refund..." : "Issue Refund Now"}
+                    </Button>
+                  </div>
+                )}
+
                 {/* Buyer & Shipping Summary */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-md border border-[#E5E7EB] bg-white p-3 text-xs">
@@ -587,7 +732,7 @@ export function OrdersManagerClient({
                       </p>
                     )}
                     {selectedOrder.gstin && (
-                      <p className="font-mono text-[11px] font-bold text-[#0F2942]">
+                      <p className="font-mono text-[11px] font-bold text-[#111827]">
                         GSTIN: {selectedOrder.gstin}
                       </p>
                     )}
@@ -632,7 +777,7 @@ export function OrdersManagerClient({
                           </p>
                           <p className="text-[11px] text-[#6B7280]">
                             SKU:{" "}
-                            <span className="font-mono font-semibold text-[#0F2942]">
+                            <span className="font-mono font-semibold text-[#111827]">
                               {item.skuSnapshot}
                             </span>{" "}
                             · {item.variantSnapshot} · HSN {item.hsnSnapshot}

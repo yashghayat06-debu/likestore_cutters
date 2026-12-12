@@ -11,25 +11,25 @@ const bulkImportSchema = z.object({
 
 function pickToolImageForCategory(categoryName: string): string {
   const lower = categoryName.toLowerCase();
-  if (lower.includes("thread")) return "/images/tools/16er-ir-threading-insert.svg";
-  if (lower.includes("mill")) return "/images/tools/3pkt-milling-insert.svg";
-  if (lower.includes("turn") || lower.includes("insert")) {
-    return "/images/tools/cnmg-turning-insert.svg";
+  if (
+    lower.includes("thread") ||
+    lower.includes("mill") ||
+    lower.includes("turn") ||
+    lower.includes("insert")
+  ) {
+    return "/images/categories/carbide-insert.svg";
   }
-  if (lower.includes("collet") || lower.includes("er")) {
-    return "/images/tools/er32-precision-collet.svg";
+  if (lower.includes("collet") || lower.includes("er") || lower.includes("holder") || lower.includes("bt40")) {
+    return "/images/categories/machine-tools-accessories.svg";
   }
-  if (lower.includes("holder") || lower.includes("bt40")) {
-    return "/images/tools/bt40-er32-holder.svg";
-  }
-  if (lower.includes("drill")) return "/images/tools/hss-m35-drill-set.svg";
+  if (lower.includes("drill")) return "/images/categories/drills.svg";
   if (lower.includes("measur") || lower.includes("caliper") || lower.includes("micrometer")) {
-    return "/images/tools/insize-digital-caliper.svg";
+    return "/images/categories/measuring-instruments.svg";
   }
   if (lower.includes("oil") || lower.includes("clean")) {
-    return "/images/tools/oks-cutting-oil.svg";
+    return "/images/categories/oils-cleaners.svg";
   }
-  return "/images/tools/endmill-60hrc.svg";
+  return "/images/categories/carbide-cutters.svg";
 }
 
 export async function POST(request: Request) {
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
               slug: productSlug,
               skuPrefix,
               description: `${row.title} supplied by ${brand.name} under HSN ${row.hsn_code}. Suitable for CNC machining centers with full ${row.gst_rate}% GST invoice support.`,
-              vendorTag: `${brand.name} | HMRPL`,
+              vendorTag: `${brand.name} | Likestore Cutters`,
               hsnCode: row.hsn_code,
               gstRate: row.gst_rate,
               brandId: brand.id,

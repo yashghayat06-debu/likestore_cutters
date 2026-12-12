@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <rect width="960" height="540" fill="#111827"/>
+  
+  <defs>
+    <linearGradient id="steelH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="28%" stop-color="#E2E8F0"/>
+      <stop offset="52%" stop-color="#F8FAFC"/>
+      <stop offset="76%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="steelV" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="32%" stop-color="#F8FAFC"/>
+      <stop offset="70%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="darkSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="45%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="yellowGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE45E"/>
+      <stop offset="45%" stop-color="#FFD400"/>
+      <stop offset="85%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#A16207"/>
+    </linearGradient>
+    <linearGradient id="tinGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="35%" stop-color="#FACC15"/>
+      <stop offset="70%" stop-color="#CA8A04"/>
+      <stop offset="100%" stop-color="#854D0E"/>
+    </linearGradient>
+    <linearGradient id="tialnViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="40%" stop-color="#4C3B5C"/>
+      <stop offset="75%" stop-color="#2E233A"/>
+      <stop offset="100%" stop-color="#181224"/>
+    </linearGradient>
+    <linearGradient id="blueSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="45%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#0C4A6E"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.16"/>
+      <stop offset="70%" stop-color="#0F172A" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  
+    <rect width="960" height="540" fill="#111827"/>
+    <g opacity="0.08" stroke="#FFD400" stroke-width="1.5">
+      <line x1="0" y1="90" x2="960" y2="90"/><line x1="0" y1="180" x2="960" y2="180"/>
+      <line x1="0" y1="270" x2="960" y2="270"/><line x1="0" y1="360" x2="960" y2="360"/>
+      <line x1="0" y1="450" x2="960" y2="450"/>
+      <line x1="160" y1="0" x2="160" y2="540"/><line x1="320" y1="0" x2="320" y2="540"/>
+      <line x1="480" y1="0" x2="480" y2="540"/><line x1="640" y1="0" x2="640" y2="540"/>
+      <line x1="800" y1="0" x2="800" y2="540"/>
+    </g>
+    <circle cx="720" cy="270" r="210" fill="#FFD400" opacity="0.14"/>
+    <circle cx="720" cy="270" r="145" fill="#FFD400" opacity="0.22"/>
+    <g transform="translate(490,75) scale(1.1)" filter="url(#drop)">
+      <polygon points="150,70 300,120 245,290 95,240" fill="url(#tinGold)" stroke="#FEF9C3" stroke-width="4"/>
+      <circle cx="198" cy="180" r="32" fill="#111827" stroke="#FEF9C3" stroke-width="4"/>
+      <polygon points="60,210 140,210 100,280" fill="url(#yellowGold)" stroke="#FEF9C3" stroke-width="3"/>
+    </g>
+    <rect x="52" y="64" width="235" height="34" rx="17" fill="#FFD400"/>
+    <text x="169" y="86" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#111827" text-anchor="middle">ISO GRADE CARBIDE INSERTS</text>
+    <text x="52" y="168" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#FFFFFF">Tabikut &amp; Ceratizit</text>
+    <text x="52" y="220" font-family="Arial, sans-serif" font-size="44" font-weight="900" fill="#FFD400">Precision Insert Packs</text>
+    <text x="52" y="280" font-family="Arial, sans-serif" font-size="22" fill="#CBD5E1">11IR 1.5 ISO · CNMG 120408 · APKT 1604</text>
+    <text x="52" y="316" font-family="Arial, sans-serif" font-size="20" fill="#94A3B8">18% GST Invoice · Pan-India Dispatch</text>
+  
+</svg>

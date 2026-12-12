@@ -10,7 +10,7 @@ const getTrackSchema = z.object({
   awb: z.string().trim().optional(),
 });
 
-const DEMO_ORDER_NUMBERS = new Set(["#HMR1001", "#HMR1002"]);
+const SAMPLE_ORDER_NUMBERS = new Set(["#LSC1001", "#LSC1002", "#HMR1001", "#HMR1002"]);
 
 export async function GET(request: Request) {
   try {
@@ -30,7 +30,6 @@ export async function GET(request: Request) {
 
     const { orderNumber, contact, awb } = parsed.data;
 
-    // Lookup by AWB Tracking Number
     if (awb && awb.length > 0) {
       const normalizedAwb = awb.trim().toUpperCase();
       const orderByAwb = await prisma.order.findFirst({
@@ -46,23 +45,22 @@ export async function GET(request: Request) {
       return NextResponse.json({ order: orderByAwb });
     }
 
-    // Lookup by Order ID
     if (!orderNumber || orderNumber.length === 0) {
       return NextResponse.json(
         {
           error:
-            "Please add # before Order ID (e.g., #HMR1001) or enter your AWB Tracking Number.",
+            "Please add # before Order ID (e.g., #LSC1001) or enter your AWB Tracking Number.",
         },
         { status: 400 }
       );
     }
 
     const upperOrder = orderNumber.trim().toUpperCase();
-    if (!/^#HMR[0-9]{4,}$/.test(upperOrder)) {
+    if (!/^#(LSC|HMR)[0-9]{4,}$/.test(upperOrder)) {
       return NextResponse.json(
         {
           error:
-            "Please add # before Order ID (e.g., #HMR1001) when tracking by Order ID.",
+            "Please add # before Order ID (e.g., #LSC1001) when tracking by Order ID.",
         },
         { status: 400 }
       );
@@ -84,7 +82,7 @@ export async function GET(request: Request) {
     const isOwner = Boolean(
       session && (session.role === "ADMIN" || order.userId === session.userId)
     );
-    const isDemoOrder = DEMO_ORDER_NUMBERS.has(order.orderNumber);
+    const isSampleOrder = SAMPLE_ORDER_NUMBERS.has(order.orderNumber);
     const trimmedContact = contact?.trim().toLowerCase() ?? "";
 
     if (trimmedContact) {
@@ -100,7 +98,7 @@ export async function GET(request: Request) {
           { status: 403 }
         );
       }
-    } else if (!isDemoOrder && !isOwner) {
+    } else if (!isSampleOrder && !isOwner) {
       return NextResponse.json(
         {
           error:

@@ -83,7 +83,7 @@ function getStepIndex(status: string): number {
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
-  const initialParamOrder = searchParams.get("orderNumber") ?? "#HMR1001";
+  const initialParamOrder = searchParams.get("orderNumber") ?? "#LSC1001";
 
   const [orderNumber, setOrderNumber] = useState(initialParamOrder);
   const [contact, setContact] = useState("");
@@ -188,13 +188,13 @@ function TrackOrderContent() {
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
             <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
-              <PackageSearch className="h-5 w-5 text-[#0F2942]" />
+              <PackageSearch className="h-5 w-5 text-[#D97706]" />
               Track Your Industrial Tooling Order
             </CardTitle>
             <p className="text-xs text-[#4B5563]">
               Please add <strong>#</strong> before Order ID (e.g.,{" "}
-              <span className="font-mono font-bold text-[#0F2942]">
-                #HMR1001
+              <span className="font-mono font-bold text-[#111827]">
+                #LSC1001
               </span>
               ) or enter your AWB Tracking Number.
             </p>
@@ -225,7 +225,7 @@ function TrackOrderContent() {
                       id="orderNumber"
                       value={orderNumber}
                       onChange={(e) => setOrderNumber(e.target.value)}
-                      placeholder="#HMR1001"
+                      placeholder="#LSC1001"
                       className="font-mono"
                     />
                   </div>
@@ -254,24 +254,24 @@ function TrackOrderContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setOrderNumber("#HMR1001");
+                      setOrderNumber("#LSC1001");
                       setContact("");
-                      void trackByOrderId("#HMR1001", "");
+                      void trackByOrderId("#LSC1001", "");
                     }}
-                    className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1 font-mono text-[#0F2942] hover:bg-white cursor-pointer"
+                    className="rounded border border-[#E5E7EB] bg-[#FAF6E8] px-2.5 py-1 font-mono text-[#111827] hover:bg-[#FFD400]/40 cursor-pointer"
                   >
-                    #HMR1001 (Shipped + AWB)
+                    #LSC1001 (Shipped + AWB)
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setOrderNumber("#HMR1002");
+                      setOrderNumber("#LSC1002");
                       setContact("");
-                      void trackByOrderId("#HMR1002", "");
+                      void trackByOrderId("#LSC1002", "");
                     }}
-                    className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1 font-mono text-[#0F2942] hover:bg-white cursor-pointer"
+                    className="rounded border border-[#E5E7EB] bg-[#FAF6E8] px-2.5 py-1 font-mono text-[#111827] hover:bg-[#FFD400]/40 cursor-pointer"
                   >
-                    #HMR1002 (Confirmed COD)
+                    #LSC1002 (Confirmed COD)
                   </button>
                 </div>
               </TabsContent>
@@ -310,7 +310,7 @@ function TrackOrderContent() {
                       setAwbNumber("BD884210994IN");
                       void trackByAwb("BD884210994IN");
                     }}
-                    className="rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1 font-mono text-[#0F2942] hover:bg-white cursor-pointer"
+                    className="rounded border border-[#E5E7EB] bg-[#FAF6E8] px-2.5 py-1 font-mono text-[#111827] hover:bg-[#FFD400]/40 cursor-pointer"
                   >
                     BD884210994IN (BlueDart)
                   </button>
@@ -378,9 +378,9 @@ function TrackOrderContent() {
                           <div
                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
                               completed
-                                ? "border-[#0F2942] bg-[#0F2942] text-white"
+                                ? "border-[#111827] bg-[#FFD400] text-[#111827]"
                                 : "border-[#D1D5DB] bg-white text-[#9CA3AF]"
-                            } ${isCurrent ? "ring-4 ring-[#F59E0B]/30" : ""}`}
+                            } ${isCurrent ? "ring-4 ring-[#FFD400]/40" : ""}`}
                           >
                             {idx === 2 ? (
                               <Truck className="h-4 w-4" />
@@ -401,7 +401,7 @@ function TrackOrderContent() {
                             {step.key === "SHIPPED" &&
                               order.courierName &&
                               order.awbNumber && (
-                                <p className="mt-0.5 font-mono text-[10px] font-semibold text-[#0F2942]">
+                                <p className="mt-0.5 font-mono text-[10px] font-semibold text-[#D97706]">
                                   {order.courierName} · {order.awbNumber}
                                 </p>
                               )}
@@ -422,7 +422,7 @@ function TrackOrderContent() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-1.5 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4 text-xs">
                   <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                    <Truck className="h-4 w-4 text-[#0F2942]" />
+                    <Truck className="h-4 w-4 text-[#D97706]" />
                     Dispatch &amp; Shipping Details
                   </p>
                   {order.courierName && order.awbNumber ? (
@@ -432,7 +432,7 @@ function TrackOrderContent() {
                       </p>
                       <p>
                         AWB Tracking ID:{" "}
-                        <span className="font-mono font-bold text-[#0F2942]">
+                        <span className="font-mono font-bold text-[#111827]">
                           {order.awbNumber}
                         </span>
                       </p>
@@ -453,7 +453,7 @@ function TrackOrderContent() {
 
                 <div className="space-y-1.5 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4 text-xs">
                   <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                    <FileText className="h-4 w-4 text-[#0F2942]" />
+                    <FileText className="h-4 w-4 text-[#D97706]" />
                     B2B GST &amp; Billing Summary
                   </p>
                   <p>
@@ -546,7 +546,7 @@ function TrackOrderContent() {
                   >
                     <a
                       href={`https://wa.me/911145008800?text=${encodeURIComponent(
-                        `Hello Jaibros Support, please share dispatch update for order ${order.orderNumber}`
+                        `Hello Likestore Cutters Support, please share dispatch update for order ${order.orderNumber}`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

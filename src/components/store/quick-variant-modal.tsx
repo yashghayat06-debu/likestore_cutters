@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatINR, safeJsonParse } from "@/lib/format";
+import { DEFAULT_PRODUCT_IMAGE, formatINR, safeJsonParse } from "@/lib/format";
 import { useCartStore } from "@/store/cart-store";
 import type { ProductCardData } from "@/types/catalog";
 
@@ -29,7 +29,7 @@ export function QuickVariantModal({
 }: QuickVariantModalProps) {
   const addItem = useCartStore((state) => state.addItem);
   const images = safeJsonParse<string[]>(product.imagesJson, []);
-  const primaryImage = images[0] ?? "/images/tools/er32-precision-collet.svg";
+  const primaryImage = images[0] ?? DEFAULT_PRODUCT_IMAGE;
 
   const initialVariant =
     product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
@@ -91,7 +91,7 @@ export function QuickVariantModal({
 
           <div className="space-y-3 sm:col-span-7">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#0F2942]">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[#4B5563]">
                 {product.vendorTag}
               </p>
               <h3 className="text-sm font-bold leading-snug text-[#111827]">
@@ -145,12 +145,12 @@ export function QuickVariantModal({
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
-                      className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`rounded border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                         active
-                          ? "border-[#0F2942] bg-[#0F2942] text-white"
+                          ? "border-[#111827] bg-[#FFD400] text-[#111827]"
                           : soldOut
                             ? "border-[#E5E7EB] bg-[#F9FAFB] text-[#9CA3AF] line-through"
-                            : "border-[#E5E7EB] bg-white text-[#111827] hover:border-[#0F2942]"
+                            : "border-[#E5E7EB] bg-white text-[#111827] hover:border-[#111827]"
                       }`}
                     >
                       {variant.optionValue}
@@ -195,7 +195,7 @@ export function QuickVariantModal({
                 type="button"
                 disabled={isOutOfStock}
                 onClick={handleAdd}
-                className="flex-1"
+                className="flex-1 font-bold"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {isOutOfStock ? "Sold out" : "Add to cart"}
@@ -205,7 +205,7 @@ export function QuickVariantModal({
             <Link
               href={`/products/${product.slug}`}
               onClick={() => onOpenChange(false)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827] hover:underline"
             >
               View full product specifications
               <ArrowRight className="h-3 w-3" />

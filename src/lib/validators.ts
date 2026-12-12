@@ -33,20 +33,62 @@ export const phoneSchema = z
   .trim()
   .regex(INDIAN_PHONE_REGEX, "Enter a valid 10-digit Indian mobile number");
 
-export const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  portal: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().min(3, "Enter email or 10-digit mobile number").optional(),
+    email: z.string().trim().optional(),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    portal: z.enum(["CUSTOMER", "ADMIN"]).optional(),
+  })
+  .refine((data) => Boolean(data.identifier?.trim() || data.email?.trim()), {
+    message: "Enter email address or registered mobile number",
+    path: ["identifier"],
+  });
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, "Full name is required"),
+    email: z.string().trim().email("Enter a valid email address"),
+    phone: phoneSchema,
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Please confirm your password").optional(),
+    companyName: z.string().trim().optional(),
+    gstin: optionalGstinSchema,
+  })
+  .refine(
+    (data) =>
+      data.confirmPassword === undefined || data.password === data.confirmPassword,
+    {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    }
+  );
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid registered email address"),
 });
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(2, "Full name is required"),
-  email: z.string().trim().email("Enter a valid email address"),
-  phone: phoneSchema,
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  companyName: z.string().trim().optional(),
-  gstin: optionalGstinSchema,
-});
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(16, "Invalid reset token"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Please confirm your new password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(6, "Enter your current password"),
+    newPassword: z.string().min(8, "New password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export const otpRequestSchema = z.object({
   phone: phoneSchema,
@@ -101,7 +143,10 @@ export const orderTrackQuerySchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^#?HMR[0-9]{4,}$/, "Enter a valid order number (e.g. #HMR1001)"),
+    .regex(
+      /^#?(LSC|HMR)[0-9]{4,}$/,
+      "Enter a valid order number (e.g. #LSC1001)"
+    ),
   contact: z.string().trim().min(4, "Enter registered email or phone"),
 });
 
@@ -112,8 +157,15 @@ export const productReviewSchema = z.object({
   comment: z.string().trim().min(5, "Please write a short review").max(1000),
 });
 
+export const restockAlertSchema = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().optional(),
+  email: z.string().trim().email("Enter a valid email address"),
+});
+
 export const accountProfileSchema = z.object({
   name: z.string().trim().min(2, "Full name is required"),
+  phone: phoneSchema.optional(),
   companyName: z.string().trim().optional(),
   gstin: optionalGstinSchema,
 });
@@ -125,12 +177,8 @@ export const couponValidateSchema = z.object({
   customerPhone: z.string().trim().optional(),
 });
 
-export const razorpayCreateOrderSchema = z.object({
-  amount: z.number().positive(),
-  receipt: z.string().trim().min(1).max(40).optional(),
-});
-
 export const razorpayVerifySchema = z.object({
+  orderNumber: z.string().min(1).optional(),
   razorpay_order_id: z.string().min(1),
   razorpay_payment_id: z.string().min(1),
   razorpay_signature: z.string().min(1),
@@ -156,26 +204,37 @@ export const adminVariantInputSchema = z
     path: ["mrp"],
   });
 
-export const adminProductPayloadSchema = z.object({
-  title: z.string().trim().min(3, "Product title must be at least 3 characters"),
-  slug: z
-    .string()
-    .trim()
-    .min(2, "Slug is required")
-    .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, or hyphens"),
-  skuPrefix: z.string().trim().min(2, "SKU prefix is required").transform((v) => v.toUpperCase()),
-  description: z.string().trim().min(10, "Product description is required"),
-  vendorTag: z.string().trim().min(2, "Vendor tag is required"),
-  hsnCode: z.string().trim().min(4, "Valid 4-8 digit HSN code required").max(12),
-  gstRate: z.coerce.number().min(0).max(28),
-  brandId: z.string().min(1, "Brand is required"),
-  categoryId: z.string().min(1, "Category is required"),
-  specs: z.record(z.string().trim().min(1), z.string().trim().min(1)),
-  images: z.array(z.string().trim().min(1)).min(1, "At least one product image is required"),
-  isNewArrival: z.boolean().default(false),
-  isFeatured: z.boolean().default(false),
-  variants: z.array(adminVariantInputSchema).min(1, "Add at least one variant row"),
+export const productDocumentSchema = z.object({
+  name: z.string().trim().min(1, "Document name is required").max(160),
+  url: z.string().trim().min(1, "Document URL is required"),
 });
+
+export const adminProductPayloadSchema = z
+  .object({
+    title: z.string().trim().min(3, "Product title must be at least 3 characters"),
+    slug: z
+      .string()
+      .trim()
+      .min(2, "Slug is required")
+      .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, or hyphens"),
+    skuPrefix: z.string().trim().min(2, "SKU prefix is required").transform((v) => v.toUpperCase()),
+    description: z.string().trim().min(10, "Product description is required"),
+    vendorTag: z.string().trim().min(2, "Vendor tag is required"),
+    hsnCode: z.string().trim().min(4, "Valid 4-8 digit HSN code required").max(12),
+    gstRate: z.coerce.number().min(0).max(28),
+    brandId: z.string().min(1, "Brand is required"),
+    categoryId: z.string().min(1, "Category is required"),
+    specs: z.record(z.string().trim().min(1), z.string().trim().min(1)),
+    images: z.array(z.string().trim().min(1)).default([]),
+    documents: z.array(productDocumentSchema).default([]),
+    isNewArrival: z.boolean().default(false),
+    isFeatured: z.boolean().default(false),
+    variants: z.array(adminVariantInputSchema).min(1, "Add at least one variant row"),
+  })
+  .refine((data) => data.images.length > 0 || data.documents.length > 0, {
+    message: "Attach at least one product image (JPG/PNG/WebP/SVG) or PDF datasheet",
+    path: ["images"],
+  });
 
 export const adminVariantPatchSchema = z
   .object({
@@ -191,7 +250,9 @@ export const adminOrderPatchSchema = z.object({
   fulfillmentStatus: z
     .enum(["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"])
     .optional(),
-  paymentStatus: z.enum(["PENDING", "PAID", "FAILED"]).optional(),
+  paymentStatus: z
+    .enum(["PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED"])
+    .optional(),
   courierName: z
     .string()
     .trim()
@@ -204,6 +265,77 @@ export const adminOrderPatchSchema = z.object({
     .max(60)
     .optional()
     .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null)),
+});
+
+export const adminRefundSchema = z.object({
+  amount: z.coerce.number().positive("Refund amount must be positive"),
+  reason: z.string().trim().min(3, "Refund reason is required").max(300),
+  restockItems: z.boolean().default(false),
+});
+
+export const adminCategoryPayloadSchema = z.object({
+  name: z.string().trim().min(2, "Category name is required").max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens"),
+  imageUrl: z.string().trim().min(1, "Image URL is required"),
+  parentId: z.string().trim().nullable().optional(),
+  displayOrder: z.coerce.number().int().min(0).default(0),
+});
+
+export const adminBrandPayloadSchema = z.object({
+  name: z.string().trim().min(2, "Brand name is required").max(80),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens"),
+  logoUrl: z.string().trim().min(1, "Logo URL is required"),
+  description: z.string().trim().optional(),
+});
+
+export const adminBannerPayloadSchema = z.object({
+  badge: z.string().trim().min(2).max(80),
+  title: z.string().trim().min(3).max(160),
+  subtitle: z.string().trim().min(5).max(350),
+  ctaLabel: z.string().trim().min(2).max(60),
+  ctaHref: z.string().trim().min(1),
+  secondaryLabel: z.string().trim().optional().nullable(),
+  secondaryHref: z.string().trim().optional().nullable(),
+  imageUrl: z.string().trim().min(1),
+  themeBg: z.string().trim().min(4).default("#111827"),
+  displayOrder: z.coerce.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const adminSettingsPayloadSchema = z.object({
+  shippingConfig: z.object({
+    tier1Max: z.coerce.number().min(0),
+    baseFeeUnder500: z.coerce.number().min(0),
+    midTierFee: z.coerce.number().min(0),
+    freeThreshold: z.coerce.number().min(0),
+    standardLabel: z.string().trim().min(2).max(60),
+    freeLabel: z.string().trim().min(2).max(60),
+  }),
+  siteContent: z.object({
+    brandName: z.string().trim().min(2).max(80),
+    legalCompanyName: z.string().trim().min(2).max(120),
+    sellerGstin: z.string().trim().min(15).max(15),
+    warehouseState: z.string().trim().min(2).max(60),
+    address: z.string().trim().min(5).max(240),
+    phone: z.string().trim().min(6).max(30),
+    email: z.string().trim().email(),
+    whatsappNumber: z.string().trim().min(8).max(20),
+    operatingHours: z.string().trim().min(3).max(120),
+    announcementText: z.string().trim().min(3).max(200),
+    announcementCode: z.string().trim().min(2).max(30),
+  }),
+});
+
+export const adminCustomerPatchSchema = z.object({
+  isActive: z.boolean(),
 });
 
 export const adminWholesalePatchSchema = z.object({

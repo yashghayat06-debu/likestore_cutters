@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { writeAuditLog } from "@/lib/security";
 import { adminOrderPatchSchema } from "@/lib/validators";
 
 interface OrderRouteContext {
@@ -56,6 +57,22 @@ export async function PATCH(request: Request, context: OrderRouteContext) {
       include: {
         items: true,
       },
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session.userId,
+      actorEmail: auth.session.email,
+      action: "ORDER_STATUS_UPDATE",
+      entityType: "Order",
+      entityId: updated.id,
+      details: {
+        orderNumber: updated.orderNumber,
+        fulfillmentStatus: updated.fulfillmentStatus,
+        paymentStatus: updated.paymentStatus,
+        courierName: updated.courierName,
+        awbNumber: updated.awbNumber,
+      },
+      request,
     });
 
     return NextResponse.json({ order: updated });
