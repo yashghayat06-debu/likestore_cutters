@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { ciContains, prisma } from "@/lib/prisma";
 import type {
   BrandSummary,
   CategoryTreeNode,
@@ -75,28 +75,28 @@ export async function getCatalogProducts(
 ): Promise<ProductCardData[]> {
   const q = searchQuery?.trim();
   return prisma.product.findMany({
-    where: q
-      ? {
-          OR: [
-            { title: { contains: q } },
-            { skuPrefix: { contains: q } },
-            { vendorTag: { contains: q } },
-            { hsnCode: { contains: q } },
-            { brand: { name: { contains: q } } },
-            { category: { name: { contains: q } } },
-            {
-              variants: {
-                some: {
-                  OR: [
-                    { sku: { contains: q } },
-                    { optionValue: { contains: q } },
-                  ],
+        where: q
+          ? {
+              OR: [
+                { title: ciContains(q) },
+                { skuPrefix: ciContains(q) },
+                { vendorTag: ciContains(q) },
+                { hsnCode: ciContains(q) },
+                { brand: { name: ciContains(q) } },
+                { category: { name: ciContains(q) } },
+                {
+                  variants: {
+                    some: {
+                      OR: [
+                        { sku: ciContains(q) },
+                        { optionValue: ciContains(q) },
+                      ],
+                    },
+                  },
                 },
-              },
-            },
-          ],
-        }
-      : undefined,
+              ],
+            }
+          : undefined,
     orderBy: [{ isFeatured: "desc" }, { createdAt: "asc" }],
     select: productCardSelect,
   });

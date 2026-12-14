@@ -13,6 +13,7 @@ import {
   sha256Hex,
   verifySameOrigin,
 } from "@/lib/security";
+import { getBaseUrl } from "@/lib/url";
 import { registerSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -90,8 +91,7 @@ export async function POST(request: Request) {
       },
     });
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL?.trim() || "http://localhost:3000";
+    const baseUrl = getBaseUrl();
     const verifyUrl = `${baseUrl}/verify-email?token=${rawVerifyToken}`;
     const emailResult = await sendVerificationEmail(
       user.email,

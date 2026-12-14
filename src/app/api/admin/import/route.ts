@@ -9,6 +9,9 @@ const bulkImportSchema = z.object({
   rows: z.array(z.record(z.string(), z.unknown())).min(1, "No CSV rows supplied").max(500),
 });
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 function pickToolImageForCategory(categoryName: string): string {
   const lower = categoryName.toLowerCase();
   if (

@@ -4,6 +4,7 @@ import { sendOrderConfirmationEmail } from "@/lib/email";
 import { formatINR } from "@/lib/format";
 import { calculateOrderGstSummary, roundINR, type OrderGstSummary } from "@/lib/gst";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
+import { getBaseUrl } from "@/lib/url";
 
 export class OrderServiceError extends Error {
   status: number;
@@ -241,8 +242,7 @@ export async function notifyOrderConfirmed(order: {
   paymentStatus: string;
 }) {
   if (order.customerEmail.endsWith("@otp.likestorecutters.local")) return;
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL?.trim() || "http://localhost:3000";
+  const baseUrl = getBaseUrl();
   const invoiceUrl = `${baseUrl}/orders/${encodeURIComponent(order.orderNumber)}/invoice`;
   await sendOrderConfirmationEmail({
     to: order.customerEmail,

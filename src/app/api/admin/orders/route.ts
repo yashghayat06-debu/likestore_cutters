@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { ciContains, prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -37,12 +37,12 @@ export async function GET(request: Request) {
         ...(q
           ? {
               OR: [
-                { orderNumber: { contains: q } },
-                { customerName: { contains: q } },
-                { customerEmail: { contains: q } },
-                { customerPhone: { contains: q } },
-                { awbNumber: { contains: q } },
-                { gstin: { contains: q } },
+                { orderNumber: ciContains(q) },
+                { customerName: ciContains(q) },
+                { customerEmail: ciContains(q) },
+                { customerPhone: ciContains(q) },
+                { awbNumber: ciContains(q) },
+                { gstin: ciContains(q) },
               ],
             }
           : {}),

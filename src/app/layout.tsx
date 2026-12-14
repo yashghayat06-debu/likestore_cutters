@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { getBaseUrl } from "@/lib/url";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -10,9 +11,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"
-  ),
+  metadataBase: new URL(getBaseUrl()),
   applicationName: "Likestore Cutters",
   title: {
     default:

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { ciContains, prisma } from "@/lib/prisma";
 import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 
 const searchQuerySchema = z.object({
@@ -23,15 +23,15 @@ export async function GET(request: Request) {
     const products = await prisma.product.findMany({
       where: {
         OR: [
-          { title: { contains: q } },
-          { skuPrefix: { contains: q } },
-          { vendorTag: { contains: q } },
-          { brand: { name: { contains: q } } },
-          { category: { name: { contains: q } } },
+          { title: ciContains(q) },
+          { skuPrefix: ciContains(q) },
+          { vendorTag: ciContains(q) },
+          { brand: { name: ciContains(q) } },
+          { category: { name: ciContains(q) } },
           {
             variants: {
               some: {
-                sku: { contains: q },
+                sku: ciContains(q),
               },
             },
           },

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { getBaseUrl } from "@/lib/url";
 import {
   SESSION_COOKIE_NAME,
   signSessionToken,
@@ -119,7 +120,7 @@ async function shouldUseSecureCookie(): Promise<boolean> {
     return referer.startsWith("https://");
   }
 
-  return (process.env.NEXT_PUBLIC_BASE_URL ?? "").startsWith("https://");
+  return getBaseUrl().startsWith("https://");
 }
 
 export async function setSessionCookie(token: string): Promise<void> {

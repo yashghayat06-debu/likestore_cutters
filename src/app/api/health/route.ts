@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { isPostgresDatabase, prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -13,6 +15,7 @@ export async function GET() {
 
     return NextResponse.json({
       status: "ok",
+      database: isPostgresDatabase() ? "postgresql" : "sqlite",
       counts: { categories, brands, products, variants, orders },
     });
   } catch (error) {

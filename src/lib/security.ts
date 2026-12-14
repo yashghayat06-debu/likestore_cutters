@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestIp } from "@/lib/rate-limit";
+import { getBaseUrl } from "@/lib/url";
 
 export function generateSecureToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("hex");
@@ -18,14 +19,15 @@ export function verifySameOrigin(request: Request): NextResponse | null {
   const origin = request.headers.get("origin");
   if (!origin) return null;
 
-  const host = request.headers.get("host");
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host");
   if (!host) return null;
 
   try {
     const originHost = new URL(origin).host;
     if (originHost === host) return null;
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    if (baseUrl && new URL(baseUrl).host === originHost) return null;
+    if (new URL(getBaseUrl()).host === originHost) return null;
   } catch {
     // fall through to 403
   }

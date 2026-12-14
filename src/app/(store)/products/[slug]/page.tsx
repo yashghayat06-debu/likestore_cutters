@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { getShippingConfig } from "@/lib/store-settings";
+import { getBaseUrl } from "@/lib/url";
 import type { ProductDocument } from "@/types/catalog";
 
 interface ProductPageProps {
@@ -67,14 +68,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const defaultVariant =
     product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
   const anyInStock = product.variants.some((v) => v.stockQty > 0);
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+  const baseUrl = getBaseUrl();
 
   const productJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    image: images.map((img) => `${baseUrl}${img}`),
+    image: images.map((img) =>
+      img.startsWith("http://") || img.startsWith("https://")
+        ? img
+        : `${baseUrl}${img}`
+    ),
     description: product.description,
     sku: defaultVariant?.sku ?? product.skuPrefix,
     brand: {

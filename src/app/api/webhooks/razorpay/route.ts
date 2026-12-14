@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { markRazorpayOrderPaid, OrderServiceError } from "@/lib/order-service";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
 
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
 interface RazorpayWebhookEvent {
   event?: string;
   payload?: {

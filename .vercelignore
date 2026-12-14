@@ -1,0 +1,17 @@
+# Local environment secrets (configure in Vercel Project Environment Variables instead)
+.env
+.env.*
+!.env.example
+
+# Local SQLite database
+prisma/dev.db
+prisma/*.db*
+
+# Local runtime uploads
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Local build & TypeScript caches
+.next
+*.tsbuildinfo
+node_modules

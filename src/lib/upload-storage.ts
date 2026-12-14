@@ -200,6 +200,13 @@ export async function saveUploadedAsset(file: File): Promise<SavedAssetResult> {
     };
   }
 
+  if (process.env.VERCEL === "1" || process.env.VERCEL === "true") {
+    throw new UploadValidationError(
+      503,
+      "Cloud storage (Cloudinary) must be configured in Vercel production to upload images or PDFs. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
+    );
+  }
+
   if (isPdf) {
     const targetDir = path.join(process.cwd(), "public", "uploads", "datasheets");
     await mkdir(targetDir, { recursive: true });
@@ -229,7 +236,7 @@ export async function saveUploadedAsset(file: File): Promise<SavedAssetResult> {
 }
 
 /**
- * Saves a raster PNG extracted from an uploaded PDF into /public/images/tools/.
+ * Saves a raster PNG extracted from an uploaded PDF via Cloudinary (when configured) or /public/images/tools/.
  */
 export async function saveExtractedPng(
   pngBytes: Uint8Array,
@@ -238,6 +245,25 @@ export async function saveExtractedPng(
   const baseName = sanitizeBaseName(sourceBaseName, ".pdf");
   const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const safeFileName = `${baseName}-pdf-${uniqueSuffix}.png`;
+
+  const storageStatus = getStorageProviderStatus();
+  if (storageStatus.configuredCloud) {
+    return uploadToCloudinary(
+      Buffer.from(pngBytes),
+      safeFileName,
+      "image/png",
+      "likestore-cutters/tools",
+      "image"
+    );
+  }
+
+  if (process.env.VERCEL === "1" || process.env.VERCEL === "true") {
+    throw new UploadValidationError(
+      503,
+      "Cloud storage (Cloudinary) is required to persist extracted PDF images on Vercel."
+    );
+  }
+
   const targetDir = path.join(process.cwd(), "public", "images", "tools");
   await mkdir(targetDir, { recursive: true });
   await writeFile(path.join(targetDir, safeFileName), pngBytes);

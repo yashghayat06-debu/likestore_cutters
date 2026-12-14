@@ -9,6 +9,7 @@ import {
   sha256Hex,
   verifySameOrigin,
 } from "@/lib/security";
+import { getBaseUrl } from "@/lib/url";
 
 const verifyBodySchema = z.object({
   token: z.string().trim().min(16, "Invalid verification token"),
@@ -131,8 +132,7 @@ export async function PUT(request: Request) {
       }),
     ]);
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL?.trim() || "http://localhost:3000";
+    const baseUrl = getBaseUrl();
     const verifyUrl = `${baseUrl}/verify-email?token=${rawToken}`;
     const result = await sendVerificationEmail(user.email, user.name, verifyUrl);
 

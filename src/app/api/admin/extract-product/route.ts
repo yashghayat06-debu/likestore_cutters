@@ -13,6 +13,9 @@ import {
 
 const MAX_FILES_PER_BATCH = 15;
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (auth.error) return auth.error;

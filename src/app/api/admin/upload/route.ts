@@ -5,6 +5,9 @@ import {
   UploadValidationError,
 } from "@/lib/upload-storage";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (auth.error) return auth.error;

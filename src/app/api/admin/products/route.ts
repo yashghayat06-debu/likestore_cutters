@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { ciContains, prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
 import { writeAuditLog } from "@/lib/security";
 import { adminProductPayloadSchema } from "@/lib/validators";
@@ -17,18 +17,18 @@ export async function GET(request: Request) {
         where: q
           ? {
               OR: [
-                { title: { contains: q } },
-                { skuPrefix: { contains: q } },
-                { vendorTag: { contains: q } },
-                { hsnCode: { contains: q } },
-                { brand: { name: { contains: q } } },
-                { category: { name: { contains: q } } },
+                { title: ciContains(q) },
+                { skuPrefix: ciContains(q) },
+                { vendorTag: ciContains(q) },
+                { hsnCode: ciContains(q) },
+                { brand: { name: ciContains(q) } },
+                { category: { name: ciContains(q) } },
                 {
                   variants: {
                     some: {
                       OR: [
-                        { sku: { contains: q } },
-                        { optionValue: { contains: q } },
+                        { sku: ciContains(q) },
+                        { optionValue: ciContains(q) },
                       ],
                     },
                   },
