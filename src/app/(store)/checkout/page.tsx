@@ -1,16 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getRazorpayConfig } from "@/lib/razorpay";
-import { getShippingConfig } from "@/lib/store-settings";
+import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 import { CheckoutClient } from "@/components/store/checkout-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
-  const [session, rzpConfig, shippingConfig] = await Promise.all([
+  const [session, rzpConfig, shippingConfig, siteContent] = await Promise.all([
     getSession(),
     Promise.resolve(getRazorpayConfig()),
     getShippingConfig(),
+    getSiteContentConfig(),
   ]);
 
   const razorpayStatus = {
@@ -25,6 +26,7 @@ export default async function CheckoutPage() {
         savedAddresses={[]}
         razorpayStatus={razorpayStatus}
         shippingConfig={shippingConfig}
+        warehouseState={siteContent.warehouseState}
       />
     );
   }
@@ -61,6 +63,7 @@ export default async function CheckoutPage() {
       savedAddresses={user?.addresses ?? []}
       razorpayStatus={razorpayStatus}
       shippingConfig={shippingConfig}
+      warehouseState={siteContent.warehouseState}
     />
   );
 }

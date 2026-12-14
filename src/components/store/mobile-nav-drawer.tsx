@@ -32,6 +32,7 @@ interface MobileNavDrawerProps {
   categories: CategoryTreeNode[];
   brands: BrandSummary[];
   userName: string | null;
+  phone?: string;
 }
 
 type DrawerView =
@@ -46,6 +47,7 @@ export function MobileNavDrawer({
   categories,
   brands,
   userName,
+  phone = "+91-9611025054",
 }: MobileNavDrawerProps) {
   const [view, setView] = useState<DrawerView>({ level: "root" });
 
@@ -179,11 +181,11 @@ export function MobileNavDrawer({
                 {userName ? `Account (${userName})` : "Customer Login / Register"}
               </Link>
               <a
-                href="tel:+911145008800"
+                href={`tel:${phone.replace(/[^+\d]/g, "")}`}
                 className="flex items-center gap-2.5 bg-[#FAF6E8] px-4 py-3.5 text-sm font-bold text-[#111827]"
               >
                 <PhoneCall className="h-4 w-4" />
-                Call us: +91-11-4500-8800
+                Call us: {phone}
               </a>
             </div>
           )}

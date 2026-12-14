@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, RotateCcw, FileText, ArrowRight, Truck } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function PoliciesPage() {
   return (
@@ -8,9 +8,9 @@ export default function PoliciesPage() {
       <div className="mx-auto max-w-4xl space-y-6 px-4">
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">
-            <CardTitle className="text-2xl font-extrabold text-[#111827]">
+            <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
               Likestore Cutters Legal, GST &amp; Return Policies
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#4B5563]">
               Transparent procurement terms, privacy compliance, and defective
               tool return coverage for CNC workshops across India.

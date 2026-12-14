@@ -15,7 +15,14 @@ export async function GET(request: Request) {
     const orders = await prisma.order.findMany({
       where: {
         ...(paymentStatus && paymentStatus !== "ALL"
-          ? { paymentStatus: paymentStatus as "PENDING" | "PAID" | "FAILED" }
+          ? {
+              paymentStatus: paymentStatus as
+                | "PENDING"
+                | "PAID"
+                | "FAILED"
+                | "REFUNDED"
+                | "PARTIALLY_REFUNDED",
+            }
           : {}),
         ...(fulfillmentStatus && fulfillmentStatus !== "ALL"
           ? {

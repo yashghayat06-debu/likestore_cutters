@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Award, Factory, ShieldCheck, Wrench } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getAllBrands } from "@/lib/catalog";
 
@@ -15,9 +15,9 @@ export default async function AboutUsPage() {
       <div className="mx-auto max-w-5xl space-y-6 px-4">
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
-            <CardTitle className="text-2xl font-extrabold text-[#111827]">
+            <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
               About Likestore Cutters Industrial Tooling
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#6B7280]">
               Precision CNC cutting tools, carbide inserts, spindle holders &amp;
               metrology instruments from Delhi&apos;s industrial tooling hub

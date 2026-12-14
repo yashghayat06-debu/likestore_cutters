@@ -55,7 +55,7 @@ export function CategoriesManagerClient({
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
   const [catImage, setCatImage] = useState(
-    "/images/categories/carbide-end-mills.svg"
+    "/images/categories/carbide-cutters.svg"
   );
   const [catParentId, setCatParentId] = useState("");
   const [catOrder, setCatOrder] = useState("10");
@@ -77,7 +77,7 @@ export function CategoriesManagerClient({
     setEditCatId(null);
     setCatName("");
     setCatSlug("");
-    setCatImage("/images/categories/carbide-end-mills.svg");
+    setCatImage("/images/categories/carbide-cutters.svg");
     setCatParentId("");
     setCatOrder("10");
   };

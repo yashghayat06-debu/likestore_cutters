@@ -35,6 +35,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { formatINR } from "@/lib/format";
 import { INDIAN_STATES_AND_UTS } from "@/lib/gst";
 import { useCartStore } from "@/store/cart-store";
+import { useWishlistStore } from "@/store/wishlist-store";
 import type { ProductCardData } from "@/types/catalog";
 
 export interface AccountAddressItem {
@@ -115,6 +116,11 @@ export function AccountDashboardClient({
   const replaceItemsForReorder = useCartStore(
     (state) => state.replaceItemsForReorder
   );
+  const wishlistIds = useWishlistStore((state) => state.productIds);
+  const wishlistSynced = useWishlistStore((state) => state.hasSynced);
+  const visibleWishlist = wishlistSynced
+    ? initialWishlist.filter((product) => wishlistIds.includes(product.id))
+    : initialWishlist;
 
   // Profile / GSTIN editor
   const [name, setName] = useState(initialUser.name);
@@ -429,7 +435,7 @@ export function AccountDashboardClient({
             </TabsTrigger>
             <TabsTrigger value="wishlist" className="shrink-0 text-xs gap-1.5">
               <Heart className="h-3.5 w-3.5" />
-              Wishlist ({initialWishlist.length})
+              Wishlist ({visibleWishlist.length})
             </TabsTrigger>
             <TabsTrigger value="addresses" className="shrink-0 text-xs gap-1.5">
               <MapPin className="h-3.5 w-3.5" />
@@ -886,7 +892,7 @@ export function AccountDashboardClient({
 
           {/* Saved Wishlist Tab */}
           <TabsContent value="wishlist">
-            {initialWishlist.length === 0 ? (
+            {visibleWishlist.length === 0 ? (
               <Card>
                 <CardContent className="py-10 text-center text-xs text-[#6B7280] space-y-3">
                   <p>You have not bookmarked any tools yet.</p>
@@ -897,7 +903,7 @@ export function AccountDashboardClient({
               </Card>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {initialWishlist.map((product) => (
+                {visibleWishlist.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>

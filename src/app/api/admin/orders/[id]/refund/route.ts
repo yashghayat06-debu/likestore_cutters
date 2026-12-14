@@ -18,7 +18,8 @@ export async function POST(request: Request, context: RefundContext) {
   if (auth.error) return auth.error;
 
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = decodeURIComponent(rawId);
     const body = (await request.json()) as unknown;
     const parsed = adminRefundSchema.safeParse(body);
     if (!parsed.success) {

@@ -27,9 +27,9 @@ export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
   warehouseState: getStoreWarehouseState(),
   address:
     "Plot 44, Okhla Industrial Estate Phase III & Chawri Bazar, New Delhi - 110020",
-  phone: "+91-11-4500-8800",
-  email: "support@likestorecutters.in",
-  whatsappNumber: "911145008800",
+  phone: "+91-9611025054",
+  email: "Thelikedesign@gmail.com",
+  whatsappNumber: "919611025054",
   operatingHours: "10:00 AM to 07:00 PM Monday to Saturday",
   announcementText: "Get Rs.100 Flat Discount on your First order. Use code:",
   announcementCode: "FIRST100",

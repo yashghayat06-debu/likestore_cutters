@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
@@ -60,9 +60,9 @@ function VerifyEmailInner() {
   return (
     <Card>
       <CardHeader className="border-b border-[#E5E7EB]">
-        <CardTitle className="text-xl font-extrabold text-[#111827]">
+        <h1 className="text-xl font-extrabold leading-snug tracking-tight text-[#111827]">
           Email Verification
-        </CardTitle>
+        </h1>
       </CardHeader>
       <CardContent className="space-y-4 pt-6 text-center">
         {effectiveStatus === "loading" && (

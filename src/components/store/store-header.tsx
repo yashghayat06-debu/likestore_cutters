@@ -21,6 +21,7 @@ import { TopAnnouncementBar } from "@/components/store/announcement-bar";
 import { LiveSearch } from "@/components/store/live-search";
 import { CartDrawer } from "@/components/CartDrawer";
 import { MobileNavDrawer } from "@/components/store/mobile-nav-drawer";
+import type { ShippingConfig } from "@/lib/gst";
 import type { BrandSummary, CategoryTreeNode } from "@/types/catalog";
 
 interface StoreHeaderProps {
@@ -31,6 +32,8 @@ interface StoreHeaderProps {
   announcementText?: string;
   announcementCode?: string;
   phone?: string;
+  shippingConfig?: ShippingConfig;
+  warehouseState?: string;
 }
 
 const emptySubscribe = () => () => {};
@@ -42,7 +45,9 @@ export function StoreHeader({
   userRole = null,
   announcementText,
   announcementCode,
-  phone = "+91-11-4500-8800",
+  phone = "+91-9611025054",
+  shippingConfig,
+  warehouseState,
 }: StoreHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
@@ -67,6 +72,7 @@ export function StoreHeader({
   );
   const wishlistCount = useWishlistStore((state) => state.productIds.length);
   const setWishlistIds = useWishlistStore((state) => state.setProductIds);
+  const clearWishlist = useWishlistStore((state) => state.clearWishlist);
 
   useEffect(() => {
     const onScroll = () => {
@@ -100,7 +106,10 @@ export function StoreHeader({
   useEffect(() => {
     const isAuth = Boolean(userName);
     setAuthenticated(isAuth);
-    if (!isAuth) return;
+    if (!isAuth) {
+      clearWishlist();
+      return;
+    }
 
     let cancelled = false;
     Promise.all([
@@ -130,7 +139,7 @@ export function StoreHeader({
     return () => {
       cancelled = true;
     };
-  }, [userName, setAuthenticated, hydrateFromServer, setWishlistIds]);
+  }, [userName, setAuthenticated, hydrateFromServer, setWishlistIds, clearWishlist]);
 
   const activeCategory =
     categories.find((c) => c.id === activeCategoryId) ?? categories[0];
@@ -515,9 +524,13 @@ export function StoreHeader({
         categories={categories}
         brands={brands}
         userName={userName}
+        phone={phone}
       />
 
-      <CartDrawer />
+      <CartDrawer
+        shippingConfig={shippingConfig}
+        warehouseState={warehouseState}
+      />
     </>
   );
 }

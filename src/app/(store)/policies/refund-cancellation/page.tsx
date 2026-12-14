@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RotateCcw, ArrowLeft } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function RefundCancellationPolicyPage() {
   return (
@@ -16,10 +16,10 @@ export default function RefundCancellationPolicyPage() {
 
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">
-            <CardTitle className="flex items-center gap-2 text-2xl font-extrabold text-[#111827]">
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
               <RotateCcw className="h-6 w-6 text-[#D97706]" />
               Refund &amp; Cancellation Policy
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#4B5563]">
               Clear timelines for pre-dispatch cancellations, defective tool
               replacements, and online refunds.

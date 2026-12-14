@@ -49,17 +49,8 @@ export async function PATCH(request: Request, context: CouponRouteContext) {
         details: { code: updated.code, isActive: updated.isActive },
         request,
       });
-      await writeAuditLog({
-      actorUserId: auth.session.userId,
-      actorEmail: auth.session.email,
-      action: "COUPON_UPDATE",
-      entityType: "Coupon",
-      entityId: updated.id,
-      details: { code: updated.code },
-      request,
-    });
 
-    return NextResponse.json({ coupon: updated });
+      return NextResponse.json({ coupon: updated });
     }
 
     const parsed = adminCouponPayloadSchema.safeParse(body);

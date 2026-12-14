@@ -200,7 +200,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F3F4F6]">
+    <div className="flex min-h-screen overflow-x-hidden bg-[#F3F4F6]">
       <aside className="hidden lg:block w-64 shrink-0 border-r border-[#E5E7EB]">
         <div className="sticky top-0 h-screen">{renderSidebarContent()}</div>
       </aside>

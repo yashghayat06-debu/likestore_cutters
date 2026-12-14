@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -16,10 +16,10 @@ export default function PrivacyPolicyPage() {
 
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">
-            <CardTitle className="flex items-center gap-2 text-2xl font-extrabold text-[#111827]">
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
               <ShieldCheck className="h-6 w-6 text-[#D97706]" />
               Privacy Policy
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#4B5563]">
               Likestore Cutters Industrial Tooling Pvt. Ltd. · Effective
               December 2026
@@ -71,12 +71,12 @@ export default function PrivacyPolicyPage() {
               <p className="text-xs leading-relaxed text-[#4B5563]">
                 For account deletion or data correction inquiries, email{" "}
                 <a
-                  href="mailto:support@likestorecutters.in"
+                  href="mailto:Thelikedesign@gmail.com"
                   className="font-semibold text-[#111827] underline"
                 >
-                  support@likestorecutters.in
+                  Thelikedesign@gmail.com
                 </a>{" "}
-                or call +91-11-4500-8800 (Monday to Saturday, 10:00 AM – 7:00 PM
+                or call +91-9611025054 (Monday to Saturday, 10:00 AM – 7:00 PM
                 IST).
               </p>
             </section>

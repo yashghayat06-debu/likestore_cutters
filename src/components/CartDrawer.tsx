@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -26,10 +26,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { formatINR } from "@/lib/format";
-import { calculateOrderGstSummary } from "@/lib/gst";
+import {
+  calculateOrderGstSummary,
+  DEFAULT_SHIPPING_CONFIG,
+  type ShippingConfig,
+} from "@/lib/gst";
 import { useCartStore } from "@/store/cart-store";
 
-export function CartDrawer() {
+interface CartDrawerProps {
+  shippingConfig?: ShippingConfig;
+  warehouseState?: string;
+}
+
+export function CartDrawer({
+  shippingConfig = DEFAULT_SHIPPING_CONFIG,
+  warehouseState = "Delhi",
+}: CartDrawerProps) {
   const items = useCartStore((state) => state.items);
   const isDrawerOpen = useCartStore((state) => state.isDrawerOpen);
   const couponCode = useCartStore((state) => state.couponCode);
@@ -59,12 +71,62 @@ export function CartDrawer() {
       gstRate: i.gstRate,
     })),
     discountAmount: effectiveDiscount,
-    shippingState: "Delhi",
+    shippingState: warehouseState,
+    storeState: warehouseState,
+    shippingConfig,
   });
 
-  const progressPercent = Math.min(100, Math.round((subtotal / 2000) * 100));
-  const amountTo500 = Math.max(0, Number((500.01 - subtotal).toFixed(2)));
-  const amountTo2000 = Math.max(0, Number((2000.01 - subtotal).toFixed(2)));
+  useEffect(() => {
+    if (!couponCode || subtotal <= 0) return;
+
+    let cancelled = false;
+    void fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: couponCode, subtotal }),
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          valid?: boolean;
+          code?: string;
+          discountAmount?: number;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok || !data.valid) {
+          applyCoupon(null, 0);
+          setPromoFeedback({
+            ok: false,
+            message: data.error ?? `Coupon ${couponCode} is no longer eligible.`,
+          });
+        } else if (
+          typeof data.discountAmount === "number" &&
+          Math.abs(data.discountAmount - discountAmount) > 0.01
+        ) {
+          applyCoupon(data.code ?? couponCode, data.discountAmount);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [couponCode, subtotal, discountAmount, applyCoupon]);
+
+  const freeThreshold = Math.max(1, shippingConfig.freeThreshold);
+  const progressPercent = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
+  const tier1MarkerPercent = Math.min(
+    95,
+    Math.max(5, Math.round((shippingConfig.tier1Max / freeThreshold) * 100))
+  );
+  const amountToTier1 = Math.max(
+    0,
+    Number((shippingConfig.tier1Max + 0.01 - subtotal).toFixed(2))
+  );
+  const amountToFree = Math.max(
+    0,
+    Number((shippingConfig.freeThreshold + 0.01 - subtotal).toFixed(2))
+  );
 
   const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,46 +185,52 @@ export function CartDrawer() {
         <div className="border-b border-[#E5E7EB] bg-[#FAF6E8] px-4 py-3 space-y-2 text-xs">
           <div className="flex items-start gap-2 font-medium text-[#111827]">
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#111827]" />
-            {subtotal > 2000 ? (
+            {subtotal > shippingConfig.freeThreshold ? (
               <span className="font-bold text-[#065F46]">
-                You unlocked FREE Expedited Shipping!
+                You unlocked {shippingConfig.freeLabel}!
               </span>
-            ) : subtotal > 500 ? (
+            ) : subtotal > shippingConfig.tier1Max ? (
               <span>
                 Add{" "}
                 <strong className="text-[#111827]">
-                  {formatINR(amountTo2000)}
+                  {formatINR(amountToFree)}
                 </strong>{" "}
-                more to unlock FREE expedited shipping!
+                more to unlock {shippingConfig.freeLabel}!
               </span>
             ) : subtotal > 0 ? (
               <span>
                 Add{" "}
                 <strong className="text-[#111827]">
-                  {formatINR(amountTo500)}
+                  {formatINR(amountToTier1)}
                 </strong>{" "}
-                more to drop shipping to ₹50 (or{" "}
+                more to drop shipping to{" "}
+                {formatINR(shippingConfig.midTierFee)} (or{" "}
                 <strong className="text-[#111827]">
-                  {formatINR(amountTo2000)}
+                  {formatINR(amountToFree)}
                 </strong>{" "}
-                for FREE expedited shipping)
+                for {shippingConfig.freeLabel})
               </span>
             ) : (
-              <span>Free Expedited shipping on orders above ₹ 2,000.00</span>
+              <span>
+                {shippingConfig.freeLabel} on orders above{" "}
+                {formatINR(shippingConfig.freeThreshold)}
+              </span>
             )}
           </div>
 
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
             <div
               className={`h-full transition-all duration-300 ${
-                subtotal > 2000 ? "bg-[#10B981]" : "bg-[#FFD400]"
+                subtotal > shippingConfig.freeThreshold
+                  ? "bg-[#10B981]"
+                  : "bg-[#FFD400]"
               }`}
               style={{ width: `${progressPercent}%` }}
             />
             <span
               className="absolute top-0 bottom-0 w-0.5 bg-white/90"
-              style={{ left: "25%" }}
-              title="₹500 shipping tier"
+              style={{ left: `${tier1MarkerPercent}%` }}
+              title={`${formatINR(shippingConfig.tier1Max)} shipping tier`}
             />
           </div>
         </div>

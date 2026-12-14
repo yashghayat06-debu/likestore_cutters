@@ -27,7 +27,7 @@ export function ImportHubClient({ brands, categories }: ImportHubClientProps) {
       </div>
 
       <Tabs defaultValue="media" className="w-full">
-        <TabsList className="bg-[#E5E7EB]/60 p-1">
+        <TabsList className="h-auto flex-wrap justify-start bg-[#E5E7EB]/60 p-1">
           <TabsTrigger value="media" className="gap-1.5 text-xs">
             <FileUp className="h-3.5 w-3.5" />
             Upload PDF / JPG / Image

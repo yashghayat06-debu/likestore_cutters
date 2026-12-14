@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Tag } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { formatINR } from "@/lib/format";
 import { CatalogExplorer } from "@/components/store/catalog-explorer";
 import {
   parseCatalogSearchParams,
@@ -15,11 +17,14 @@ export const dynamic = "force-dynamic";
 export default async function DealsPage({ searchParams }: DealsPageProps) {
   const rawSearch = await searchParams;
   const parsedQuery = parseCatalogSearchParams(rawSearch);
-  const result = await queryFacetedCatalog({
-    onlyDeals: true,
-    query: parsedQuery,
-    pageSize: 12,
-  });
+  const [result, firstCoupon] = await Promise.all([
+    queryFacetedCatalog({
+      onlyDeals: true,
+      query: parsedQuery,
+      pageSize: 12,
+    }),
+    prisma.coupon.findUnique({ where: { code: "FIRST100" } }),
+  ]);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
@@ -37,10 +42,17 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
           Direct Factory Deals &amp; Price Drops
         </h1>
         <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">
-          Use code{" "}
-          <span className="rounded bg-[#FFD400] px-1.5 py-0.5 font-mono font-bold text-[#111827]">FIRST100</span>{" "}
-          for ₹100 flat off your first order (min. ₹1,000.00) · Showing {result.totalCount}{" "}
-          discounted tools
+          {firstCoupon?.isActive ? (
+            <>
+              Use code{" "}
+              <span className="rounded bg-[#FFD400] px-1.5 py-0.5 font-mono font-bold text-[#111827]">
+                {firstCoupon.code}
+              </span>{" "}
+              for {formatINR(firstCoupon.value)} flat off your first order (min.{" "}
+              {formatINR(firstCoupon.minOrderValue)}) ·{" "}
+            </>
+          ) : null}
+          Showing {result.totalCount} discounted tools
         </p>
       </div>
 

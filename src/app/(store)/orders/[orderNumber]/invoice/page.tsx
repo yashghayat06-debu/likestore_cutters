@@ -325,7 +325,8 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
           {/* Authorized Signatory Footer */}
           <div className="mt-10 flex flex-wrap items-end justify-between gap-4 border-t border-[#E5E7EB] pt-6 text-xs">
             <p className="text-[11px] text-[#6B7280]">
-              Computer-generated GST Tax Invoice · Customer Care: +91-11-4500-8800
+              Computer-generated GST Tax Invoice · Customer Care:{" "}
+              {siteContent.phone}
             </p>
             <div className="text-right">
               <p className="font-bold text-[#111827]">

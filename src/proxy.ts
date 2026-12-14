@@ -20,14 +20,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === "/admin/login") {
-    if (session?.role === "ADMIN") {
-      const target = request.nextUrl.searchParams.get("redirect");
-      const dest =
-        target && target.startsWith("/admin") && !target.startsWith("/admin/login")
-          ? target
-          : "/admin";
-      return NextResponse.redirect(new URL(dest, request.url));
-    }
     return NextResponse.next();
   }
 

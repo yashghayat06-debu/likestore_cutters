@@ -5,18 +5,19 @@ import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 import { WhatsAppWidget } from "@/components/store/whatsapp-widget";
 import { getAllBrands, getMegaMenuCategories } from "@/lib/catalog";
 import { getSession } from "@/lib/auth";
-import { getSiteContentConfig } from "@/lib/store-settings";
+import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 
 export default async function StoreLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [categories, brands, session, siteContent] = await Promise.all([
+  const [categories, brands, session, siteContent, shippingConfig] = await Promise.all([
     getMegaMenuCategories(),
     getAllBrands(),
     getSession(),
     getSiteContentConfig(),
+    getShippingConfig(),
   ]);
 
   return (
@@ -29,6 +30,8 @@ export default async function StoreLayout({
         announcementText={siteContent.announcementText}
         announcementCode={siteContent.announcementCode}
         phone={siteContent.phone}
+        shippingConfig={shippingConfig}
+        warehouseState={siteContent.warehouseState}
       />
       <main className="flex-1">{children}</main>
       <TrustStrip />

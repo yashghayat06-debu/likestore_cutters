@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FileText, ArrowLeft } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function TermsConditionsPage() {
   return (
@@ -16,10 +16,10 @@ export default function TermsConditionsPage() {
 
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">
-            <CardTitle className="flex items-center gap-2 text-2xl font-extrabold text-[#111827]">
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
               <FileText className="h-6 w-6 text-[#D97706]" />
               Terms &amp; Conditions of Sale
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#4B5563]">
               Likestore Cutters Industrial Tooling Pvt. Ltd. · B2B &amp; Retail
               Trade Terms

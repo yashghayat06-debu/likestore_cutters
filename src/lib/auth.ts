@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
@@ -98,20 +98,56 @@ export async function requireCustomerApi(): Promise<
   return { session };
 }
 
+async function shouldUseSecureCookie(): Promise<boolean> {
+  const headerStore = await headers();
+  const forwardedProto = headerStore
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  if (forwardedProto) {
+    return forwardedProto === "https";
+  }
+
+  const origin = headerStore.get("origin");
+  if (origin) {
+    return origin.startsWith("https://");
+  }
+
+  const referer = headerStore.get("referer");
+  if (referer) {
+    return referer.startsWith("https://");
+  }
+
+  return (process.env.NEXT_PUBLIC_BASE_URL ?? "").startsWith("https://");
+}
+
 export async function setSessionCookie(token: string): Promise<void> {
-  const cookieStore = await cookies();
+  const [cookieStore, secure] = await Promise.all([
+    cookies(),
+    shouldUseSecureCookie(),
+  ]);
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE_NAME);
+  const [cookieStore, secure] = await Promise.all([
+    cookies(),
+    shouldUseSecureCookie(),
+  ]);
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 export function normalizeIndianPhone(phone: string): string {

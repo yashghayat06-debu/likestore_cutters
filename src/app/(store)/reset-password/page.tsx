@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -54,9 +54,9 @@ function ResetPasswordInner() {
   return (
     <Card>
       <CardHeader className="border-b border-[#E5E7EB]">
-        <CardTitle className="text-xl font-extrabold text-[#111827]">
+        <h1 className="text-xl font-extrabold leading-snug tracking-tight text-[#111827]">
           Set New Password
-        </CardTitle>
+        </h1>
         <p className="text-xs text-[#6B7280]">
           Choose a strong password of at least 8 characters.
         </p>

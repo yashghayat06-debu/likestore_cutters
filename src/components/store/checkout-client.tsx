@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -127,6 +127,7 @@ interface CheckoutClientProps {
     mode: "live" | "test" | "unconfigured";
   };
   shippingConfig?: ShippingConfig;
+  warehouseState?: string;
 }
 
 const emptySubscribe = () => () => {};
@@ -136,6 +137,7 @@ export function CheckoutClient({
   savedAddresses,
   razorpayStatus = { isConfigured: false, mode: "unconfigured" },
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
+  warehouseState = "Delhi",
 }: CheckoutClientProps) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -207,8 +209,57 @@ export function CheckoutClient({
     })),
     discountAmount: effectiveDiscount,
     shippingState: stateName,
+    storeState: warehouseState,
     shippingConfig,
   });
+
+  useEffect(() => {
+    if (!couponCode || subtotal <= 0) return;
+
+    let cancelled = false;
+    void fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: couponCode,
+        subtotal,
+        customerEmail: customerEmail || undefined,
+        customerPhone: customerPhone || undefined,
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          valid?: boolean;
+          code?: string;
+          discountAmount?: number;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok || !data.valid) {
+          applyCoupon(null, 0);
+          setPromoStatus(
+            data.error ?? `Coupon ${couponCode} is no longer valid for this order.`
+          );
+        } else if (
+          typeof data.discountAmount === "number" &&
+          Math.abs(data.discountAmount - discountAmount) > 0.01
+        ) {
+          applyCoupon(data.code ?? couponCode, data.discountAmount);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    couponCode,
+    subtotal,
+    discountAmount,
+    customerEmail,
+    customerPhone,
+    applyCoupon,
+  ]);
 
   const handleSelectSavedAddress = (addrId: string) => {
     setSelectedAddrId(addrId);
@@ -1010,13 +1061,13 @@ export function CheckoutClient({
                     {summary.isIntraState ? (
                       <>
                         <div className="flex justify-between text-[#4B5563]">
-                          <span>CGST (9% — Delhi Intra-State)</span>
+                          <span>CGST (9% — {summary.storeState} Intra-State)</span>
                           <span className="font-mono text-[#111827]">
                             {formatINR(summary.cgstAmount)}
                           </span>
                         </div>
                         <div className="flex justify-between text-[#4B5563]">
-                          <span>SGST (9% — Delhi Intra-State)</span>
+                          <span>SGST (9% — {summary.storeState} Intra-State)</span>
                           <span className="font-mono text-[#111827]">
                             {formatINR(summary.sgstAmount)}
                           </span>

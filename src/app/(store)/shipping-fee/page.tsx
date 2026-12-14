@@ -10,7 +10,7 @@ import {
   ChevronDown,
   HelpCircle,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 const SHIPPING_FAQS = [
@@ -40,10 +40,10 @@ export default function ShippingFeePage() {
       <div className="mx-auto max-w-4xl space-y-6 px-4">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
+            <h1 className="flex items-center gap-2 text-xl font-semibold leading-snug tracking-tight text-[#111827]">
               <Truck className="h-5 w-5 text-[#D97706]" />
               Pan-India Shipping Fee &amp; Insured Delivery Policy
-            </CardTitle>
+            </h1>
           </CardHeader>
           <CardContent className="space-y-6 text-sm text-[#374151]">
             <p>

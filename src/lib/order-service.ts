@@ -3,7 +3,7 @@ import { normalizeIndianPhone } from "@/lib/auth";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { formatINR } from "@/lib/format";
 import { calculateOrderGstSummary, roundINR, type OrderGstSummary } from "@/lib/gst";
-import { getShippingConfig } from "@/lib/store-settings";
+import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 
 export class OrderServiceError extends Error {
   status: number;
@@ -167,7 +167,10 @@ export async function validateAndBuildOrderDraft(params: {
     appliedCouponCode = coupon.code;
   }
 
-  const shippingConfig = await getShippingConfig();
+  const [shippingConfig, siteContent] = await Promise.all([
+    getShippingConfig(),
+    getSiteContentConfig(),
+  ]);
   const gstSummary = calculateOrderGstSummary({
     items: lineSnapshots.map((l) => ({
       unitPrice: l.unitPrice,
@@ -176,6 +179,7 @@ export async function validateAndBuildOrderDraft(params: {
     })),
     discountAmount,
     shippingState: params.shippingAddress.state,
+    storeState: siteContent.warehouseState,
     shippingConfig,
   });
 

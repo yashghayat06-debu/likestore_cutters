@@ -62,20 +62,21 @@ export function SettingsManagerClient({
   const [content, setContent] = useState(initialContent);
 
   // Banner editor state
-  const [editBannerId, setEditBannerId] = useState<string | null>(null);
-  const [bannerForm, setBannerForm] = useState({
+  const DEFAULT_BANNER_FORM = {
     badge: "CNC MILLING",
     title: "High-Precision Solid Carbide Cutters",
     subtitle: "55 & 60 HRC sub-micron carbide endmills with GST invoicing.",
     ctaLabel: "Shop Cutters",
-    ctaHref: "/collections/carbide-end-mills",
+    ctaHref: "/collections/carbide-cutters",
     secondaryLabel: "",
     secondaryHref: "",
-    imageUrl: "/images/banners/hero-precision-tooling.svg",
+    imageUrl: "/images/banners/hero-cnc-inserts.svg",
     themeBg: "#111827",
     displayOrder: "1",
     isActive: true,
-  });
+  };
+  const [editBannerId, setEditBannerId] = useState<string | null>(null);
+  const [bannerForm, setBannerForm] = useState(DEFAULT_BANNER_FORM);
 
   const [saving, setSaving] = useState(false);
   const [testingRzp, setTestingRzp] = useState(false);
@@ -463,7 +464,10 @@ export function SettingsManagerClient({
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={() => setEditBannerId(null)}
+                        onClick={() => {
+                          setEditBannerId(null);
+                          setBannerForm(DEFAULT_BANNER_FORM);
+                        }}
                       >
                         Cancel
                       </Button>

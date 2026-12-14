@@ -7,7 +7,7 @@ interface WhatsAppWidgetProps {
 }
 
 export function WhatsAppWidget({
-  whatsappNumber = "911145008800",
+  whatsappNumber = "919611025054",
 }: WhatsAppWidgetProps) {
   return (
     <a

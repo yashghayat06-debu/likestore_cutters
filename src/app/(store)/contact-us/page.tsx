@@ -77,9 +77,9 @@ export default function ContactUsPage() {
           {/* Left Business Contact Card */}
           <Card className="lg:col-span-5">
             <CardHeader className="border-b border-[#E5E7EB]">
-              <CardTitle className="text-xl font-extrabold text-[#111827]">
+              <h1 className="text-xl font-extrabold leading-snug tracking-tight text-[#111827]">
                 Contact Likestore Cutters Support
-              </CardTitle>
+              </h1>
             </CardHeader>
             <CardContent className="space-y-5 pt-5 text-xs sm:text-sm text-[#374151]">
               <div className="flex items-start gap-3">
@@ -101,10 +101,10 @@ export default function ContactUsPage() {
                 <div>
                   <p className="font-bold text-[#111827]">Support &amp; Sales Email</p>
                   <a
-                    href="mailto:support@likestorecutters.in"
+                    href="mailto:Thelikedesign@gmail.com"
                     className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
-                    support@likestorecutters.in
+                    Thelikedesign@gmail.com
                   </a>
                 </div>
               </div>
@@ -114,10 +114,10 @@ export default function ContactUsPage() {
                 <div>
                   <p className="font-bold text-[#111827]">Tooling Helpline</p>
                   <a
-                    href="tel:+911145008800"
+                    href="tel:+919611025054"
                     className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
-                    +91-11-4500-8800
+                    +91-9611025054
                   </a>
                 </div>
               </div>
@@ -146,9 +146,9 @@ export default function ContactUsPage() {
 
               <div className="flex flex-col gap-2 pt-1">
                 <Button asChild>
-                  <a href="tel:+911145008800">
+                  <a href="tel:+919611025054">
                     <PhoneCall className="h-4 w-4" />
-                    Direct Call (+91-11-4500-8800)
+                    Direct Call (+91-9611025054)
                   </a>
                 </Button>
                 <Button
@@ -156,7 +156,7 @@ export default function ContactUsPage() {
                   asChild
                 >
                   <a
-                    href="https://wa.me/911145008800?text=Hello%20Likestore%20Cutters%20Support%2C%20I%20need%20help%20with%20CNC%20tooling."
+                    href="https://wa.me/919611025054?text=Hello%20Likestore%20Cutters%20Support%2C%20I%20need%20help%20with%20CNC%20tooling."
                     target="_blank"
                     rel="noopener noreferrer"
                   >

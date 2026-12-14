@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -55,9 +55,9 @@ export default function ForgotPasswordPage() {
 
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
-            <CardTitle className="text-xl font-extrabold text-[#111827]">
+            <h1 className="text-xl font-extrabold leading-snug tracking-tight text-[#111827]">
               Reset Your Password
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#6B7280]">
               Enter your registered Likestore Cutters email address to receive a
               secure reset link (valid for 30 minutes).

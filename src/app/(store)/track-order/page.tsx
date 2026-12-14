@@ -187,10 +187,10 @@ function TrackOrderContent() {
       <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6 px-3 sm:px-4">
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
-            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+            <h1 className="flex items-center gap-2 text-lg font-semibold leading-snug tracking-tight text-[#111827] sm:text-xl">
               <PackageSearch className="h-5 w-5 text-[#D97706]" />
               Track Your Industrial Tooling Order
-            </CardTitle>
+            </h1>
             <p className="text-xs text-[#4B5563]">
               Please add <strong>#</strong> before Order ID (e.g.,{" "}
               <span className="font-mono font-bold text-[#111827]">
@@ -534,9 +534,9 @@ function TrackOrderContent() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" asChild>
-                    <a href="tel:+911145008800">
+                    <a href="tel:+919611025054">
                       <PhoneCall className="h-3.5 w-3.5" />
-                      Call +91-11-4500-8800
+                      Call +91-9611025054
                     </a>
                   </Button>
                   <Button
@@ -545,7 +545,7 @@ function TrackOrderContent() {
                     asChild
                   >
                     <a
-                      href={`https://wa.me/911145008800?text=${encodeURIComponent(
+                      href={`https://wa.me/919611025054?text=${encodeURIComponent(
                         `Hello Likestore Cutters Support, please share dispatch update for order ${order.orderNumber}`
                       )}`}
                       target="_blank"
