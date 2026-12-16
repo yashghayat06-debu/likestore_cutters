@@ -14,12 +14,22 @@ import {
   ShoppingBag,
   Lock,
   X,
+  ExternalLink,
+  Copy,
+  Check,
+  AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -28,13 +38,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatINR } from "@/lib/format";
+import { OWNER_RAZORPAY_PAYMENT_LINK } from "@/lib/payment-constants";
 import {
   calculateOrderGstSummary,
   DEFAULT_SHIPPING_CONFIG,
   INDIAN_STATES_AND_UTS,
   type ShippingConfig,
 } from "@/lib/gst";
-import { GSTIN_REGEX, pincodeSchema } from "@/lib/validators";
+import {
+  GSTIN_REGEX,
+  pincodeSchema,
+  razorpayPaymentRefSchema,
+} from "@/lib/validators";
 import { useCartStore } from "@/store/cart-store";
 import type { AccountAddressItem } from "@/components/store/account-dashboard-client";
 
@@ -126,6 +141,7 @@ interface CheckoutClientProps {
     isConfigured: boolean;
     mode: "live" | "test" | "unconfigured";
   };
+  paymentLink?: string;
   shippingConfig?: ShippingConfig;
   warehouseState?: string;
 }
@@ -136,6 +152,7 @@ export function CheckoutClient({
   initialUser,
   savedAddresses,
   razorpayStatus = { isConfigured: false, mode: "unconfigured" },
+  paymentLink = OWNER_RAZORPAY_PAYMENT_LINK,
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
   warehouseState = "Delhi",
 }: CheckoutClientProps) {
@@ -184,9 +201,15 @@ export function CheckoutClient({
   );
   const [gstin, setGstin] = useState(initialUser?.gstin ?? "");
 
-  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD">(
-    razorpayStatus.isConfigured ? "RAZORPAY" : "COD"
-  );
+  const [paymentMethod, setPaymentMethod] = useState<
+    "RAZORPAY" | "RAZORPAY_LINK" | "COD"
+  >(razorpayStatus.isConfigured ? "RAZORPAY" : "RAZORPAY_LINK");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [portalPayModalOpen, setPortalPayModalOpen] = useState(false);
+  const [portalModalError, setPortalModalError] = useState<string | null>(null);
+  const [portalVisited, setPortalVisited] = useState(false);
+  const [copiedAmount, setCopiedAmount] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const [promoInput, setPromoInput] = useState(couponCode ?? "");
   const [promoStatus, setPromoStatus] = useState<string | null>(null);
@@ -194,6 +217,10 @@ export function CheckoutClient({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const hasValidPortalReference = razorpayPaymentRefSchema.safeParse(
+    paymentReference.trim()
+  ).success;
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -339,7 +366,10 @@ export function CheckoutClient({
     return true;
   };
 
-  const buildCheckoutPayload = (method: "RAZORPAY" | "COD") => ({
+  const buildCheckoutPayload = (
+    method: "RAZORPAY" | "RAZORPAY_LINK" | "COD",
+    paymentRefOverride?: string
+  ) => ({
     customerName: customerName.trim(),
     customerEmail: customerEmail.trim(),
     customerPhone: customerPhone.trim(),
@@ -360,17 +390,38 @@ export function CheckoutClient({
       quantity: i.quantity,
     })),
     paymentMethod: method,
+    paymentReference:
+      method === "RAZORPAY_LINK"
+        ? (paymentRefOverride ?? paymentReference).trim() || undefined
+        : undefined,
     couponCode: couponCode ?? undefined,
   });
 
-  const submitCodOrder = async () => {
+  const submitDirectOrder = async (
+    method: "RAZORPAY_LINK" | "COD",
+    paymentRefOverride?: string
+  ) => {
+    if (method === "RAZORPAY_LINK") {
+      const candidateRef = (paymentRefOverride ?? paymentReference).trim();
+      const refCheck = razorpayPaymentRefSchema.safeParse(candidateRef);
+      if (!refCheck.success) {
+        const msg =
+          refCheck.error.issues[0]?.message ??
+          "Complete payment on Razorpay.me first and enter your Razorpay Payment ID or 12-digit UPI UTR.";
+        setPortalModalError(msg);
+        setError(msg);
+        return;
+      }
+    }
+
     setSubmitting(true);
     setError(null);
+    setPortalModalError(null);
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildCheckoutPayload("COD")),
+        body: JSON.stringify(buildCheckoutPayload(method, paymentRefOverride)),
       });
 
       const data = (await res.json()) as {
@@ -379,18 +430,53 @@ export function CheckoutClient({
       };
 
       if (!res.ok || !data.order) {
-        setError(data.error ?? "Order placement failed.");
+        const errMsg = data.error ?? "Order placement failed.";
+        setError(errMsg);
+        if (method === "RAZORPAY_LINK") {
+          setPortalModalError(errMsg);
+        }
         return;
       }
 
+      try {
+        window.sessionStorage.setItem(
+          "likestore_last_checkout_email",
+          customerEmail.trim()
+        );
+      } catch {
+        // ignore storage restrictions
+      }
+      setPortalPayModalOpen(false);
       clearCart();
       router.push(
         `/orders/${encodeURIComponent(data.order.orderNumber)}/confirmation`
       );
     } catch {
-      setError("Network error while placing order.");
+      const netMsg = "Network error while placing order.";
+      setError(netMsg);
+      if (method === "RAZORPAY_LINK") {
+        setPortalModalError(netMsg);
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleCopyPortalValue = async (
+    value: string,
+    target: "amount" | "link"
+  ) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      if (target === "amount") {
+        setCopiedAmount(true);
+        setTimeout(() => setCopiedAmount(false), 2000);
+      } else {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2000);
+      }
+    } catch {
+      // ignore clipboard errors
     }
   };
 
@@ -420,11 +506,21 @@ export function CheckoutClient({
     if (!validateBeforePayment()) return;
 
     if (paymentMethod === "COD") {
-      await submitCodOrder();
+      await submitDirectOrder("COD");
       return;
     }
 
-    // Real Razorpay Checkout initialization
+    if (paymentMethod === "RAZORPAY_LINK") {
+      if (!hasValidPortalReference) {
+        setPortalModalError(null);
+        setPortalPayModalOpen(true);
+        return;
+      }
+      await submitDirectOrder("RAZORPAY_LINK");
+      return;
+    }
+
+    // Real Razorpay Checkout initialization (order is created only AFTER payment succeeds)
     setSubmitting(true);
     try {
       const rzpRes = await fetch("/api/payments/razorpay/create-order", {
@@ -435,7 +531,6 @@ export function CheckoutClient({
       const rzpData = (await rzpRes.json()) as {
         configured?: boolean;
         keyId?: string;
-        orderNumber?: string;
         razorpayOrderId?: string;
         amountPaise?: number;
         currency?: string;
@@ -446,8 +541,7 @@ export function CheckoutClient({
         !rzpRes.ok ||
         !rzpData.configured ||
         !rzpData.razorpayOrderId ||
-        !rzpData.keyId ||
-        !rzpData.orderNumber
+        !rzpData.keyId
       ) {
         setError(
           rzpData.error ??
@@ -467,7 +561,6 @@ export function CheckoutClient({
       }
 
       const createdRzpOrderId = rzpData.razorpayOrderId;
-      const createdOrderNumber = rzpData.orderNumber;
 
       const normalizedDigits = customerPhone.replace(/\D/g, "").slice(-10);
       const rzp = new window.Razorpay({
@@ -478,7 +571,7 @@ export function CheckoutClient({
             : Math.round(summary.grandTotal * 100),
         currency: rzpData.currency ?? "INR",
         name: "Likestore Cutters",
-        description: `Order ${createdOrderNumber}`,
+        description: `CNC Tooling Order (${items.reduce((s, i) => s + i.quantity, 0)} items)`,
         order_id: createdRzpOrderId,
         prefill: {
           name: customerName.trim(),
@@ -493,7 +586,7 @@ export function CheckoutClient({
               "Payment cancelled by customer"
             );
             setError(
-              `Payment cancelled for order ${createdOrderNumber}. No amount was captured.`
+              "Payment was cancelled. Your order has NOT been placed or confirmed — please complete payment to confirm your order."
             );
             setSubmitting(false);
           },
@@ -510,19 +603,17 @@ export function CheckoutClient({
               orderNumber?: string;
               error?: string;
             };
-            if (!verifyRes.ok || !verifyData.verified) {
+            if (!verifyRes.ok || !verifyData.verified || !verifyData.orderNumber) {
               setError(
                 verifyData.error ??
-                  "Payment signature verification failed. Please contact support."
+                  "Payment signature verification failed. Order was not confirmed — please contact support."
               );
               setSubmitting(false);
               return;
             }
             clearCart();
             router.push(
-              `/orders/${encodeURIComponent(
-                verifyData.orderNumber ?? createdOrderNumber
-              )}/confirmation`
+              `/orders/${encodeURIComponent(verifyData.orderNumber)}/confirmation`
             );
           } catch {
             setError("Network error while verifying Razorpay payment.");
@@ -541,7 +632,7 @@ export function CheckoutClient({
           reason,
           failureResp.error?.metadata?.payment_id
         );
-        setError(`Payment failed: ${reason}`);
+        setError(`Payment failed: ${reason}. Your order has NOT been confirmed.`);
         setSubmitting(false);
       });
 
@@ -838,72 +929,206 @@ export function CheckoutClient({
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">4. Payment Method</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2.5 text-xs">
-                <label
-                  className={`flex items-start gap-3 rounded-lg border p-3.5 transition-colors ${
-                    !razorpayStatus.isConfigured
-                      ? "cursor-not-allowed border-[#E5E7EB] bg-[#F9FAFB] opacity-80"
-                      : paymentMethod === "RAZORPAY"
-                        ? "cursor-pointer border-[#111827] bg-[#FAF6E8]/70"
-                        : "cursor-pointer border-[#E5E7EB] bg-white"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    disabled={!razorpayStatus.isConfigured}
-                    checked={paymentMethod === "RAZORPAY"}
-                    onChange={() => setPaymentMethod("RAZORPAY")}
-                    className="mt-0.5 accent-[#111827]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="flex items-center gap-1.5 font-bold text-[#111827]">
-                        <CreditCard className="h-4 w-4 text-[#D97706]" />
-                        Razorpay Online Payment (UPI / QR / Cards / NetBanking)
+              <CardContent className="space-y-3 text-xs">
+                {/* Instant Razorpay Checkout API Modal (shown first when API keys are configured) */}
+                {razorpayStatus.isConfigured && (
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors ${
+                      paymentMethod === "RAZORPAY"
+                        ? "border-[#111827] bg-[#FAF6E8]/70"
+                        : "border-[#E5E7EB] bg-white"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === "RAZORPAY"}
+                      onChange={() => setPaymentMethod("RAZORPAY")}
+                      className="mt-0.5 accent-[#111827]"
+                    />
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 font-bold text-[#111827]">
+                          <CreditCard className="h-4 w-4 text-[#D97706]" />
+                          Razorpay Instant Checkout (Auto-Verified)
+                        </p>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            razorpayStatus.mode === "live"
+                              ? "bg-[#ECFDF5] text-[#065F46]"
+                              : "bg-[#FEF3C7] text-[#92400E]"
+                          }`}
+                        >
+                          {razorpayStatus.mode === "live"
+                            ? "Live"
+                            : "Test Sandbox"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[#6B7280]">
+                        Pay inside the instant Razorpay modal via UPI QR, GPay/PhonePe/Paytm, Cards, or NetBanking. Your order confirms automatically after payment succeeds.
                       </p>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                          razorpayStatus.mode === "live"
-                            ? "bg-[#ECFDF5] text-[#065F46]"
-                            : razorpayStatus.mode === "test"
-                            ? "bg-[#FEF3C7] text-[#92400E]"
-                            : "bg-[#FEE2E2] text-[#991B1B]"
-                        }`}
-                      >
-                        {razorpayStatus.mode === "live"
-                          ? "Live"
-                          : razorpayStatus.mode === "test"
-                          ? "Test Sandbox"
-                          : "Setup Required"}
-                      </span>
                     </div>
-                    <p className="mt-0.5 text-[#6B7280]">
-                      {razorpayStatus.isConfigured
-                        ? "Pay via UPI QR, GPay/PhonePe/Paytm, Debit/Credit Card, or NetBanking with instant HMAC verification."
-                        : "Unavailable until store owner adds RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env and restarts the server."}
-                    </p>
-                  </div>
-                </label>
-
-                {!razorpayStatus.isConfigured && (
-                  <div className="rounded-lg border border-[#F59E0B]/40 bg-[#FFFBEB] px-3.5 py-2.5 text-[11px] text-[#92400E] space-y-1">
-                    <p className="font-bold">
-                      Store Owner Setup Required for Online UPI / QR / Card Payments:
-                    </p>
-                    <p>
-                      Add valid <code className="font-mono font-semibold">RAZORPAY_KEY_ID</code> and{" "}
-                      <code className="font-mono font-semibold">RAZORPAY_KEY_SECRET</code> keys from your Razorpay Dashboard into{" "}
-                      <code className="font-mono font-semibold">.env</code>, restart the app server, and verify in{" "}
-                      <Link href="/admin/settings" className="font-bold underline">
-                        Admin Settings
-                      </Link>. Use Cash on Delivery below in the meantime.
-                    </p>
-                  </div>
+                  </label>
                 )}
 
+                {/* Razorpay.me Owner Payment Portal (Pay First, Enter Reference) */}
+                <div
+                  className={`rounded-lg border transition-colors ${
+                    paymentMethod === "RAZORPAY_LINK"
+                      ? "border-[#0F2942] bg-[#FAF6E8]/70"
+                      : "border-[#E5E7EB] bg-white"
+                  }`}
+                >
+                  <label className="flex cursor-pointer items-start gap-3 p-3.5">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === "RAZORPAY_LINK"}
+                      onChange={() => setPaymentMethod("RAZORPAY_LINK")}
+                      className="mt-0.5 accent-[#0F2942]"
+                    />
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 font-bold text-[#111827]">
+                          <CreditCard className="h-4 w-4 text-[#0F2942]" />
+                          Pay Online via Razorpay.me Portal (UPI / QR / Cards / NetBanking)
+                        </p>
+                        <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#065F46]">
+                          Pay First
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[#4B5563]">
+                        Pay directly to store owner{" "}
+                        <strong className="text-[#111827]">@LIKEDESIGNCUTTERS</strong>{" "}
+                        using{" "}
+                        <span className="font-mono font-semibold text-[#0F2942]">
+                          {paymentLink}
+                        </span>
+                        . Orders are NOT confirmed until payment is completed and verified.
+                      </p>
+                    </div>
+                  </label>
+
+                  {paymentMethod === "RAZORPAY_LINK" && (
+                    <div className="mx-3.5 mb-3.5 space-y-3 rounded-md border border-[#E5E7EB] bg-white p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2.5">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                            Exact Payable Amount
+                          </p>
+                          <p className="text-base font-extrabold text-[#111827]">
+                            {formatINR(summary.grandTotal)}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void handleCopyPortalValue(
+                                summary.grandTotal.toFixed(2),
+                                "amount"
+                              )
+                            }
+                            className="h-8 text-[11px]"
+                          >
+                            {copiedAmount ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-[#059669]" />
+                                Copied Amount
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy Amount
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void handleCopyPortalValue(paymentLink, "link")
+                            }
+                            className="h-8 text-[11px]"
+                          >
+                            {copiedLink ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-[#059669]" />
+                                Copied Link
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy Link
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-8 bg-[#0F2942] text-[11px] text-white hover:bg-[#16324F]"
+                            asChild
+                          >
+                            <a
+                              href={paymentLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setPortalVisited(true)}
+                            >
+                              Open Razorpay.me Portal
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          </Button>
+                        </div>
+                      </div>
+
+                      <ol className="list-decimal space-y-1 pl-4 text-[11px] text-[#4B5563]">
+                        <li>
+                          Click <strong>Open Razorpay.me Portal</strong> to pay{" "}
+                          <strong>{formatINR(summary.grandTotal)}</strong> directly to{" "}
+                          <span className="font-mono font-semibold text-[#111827]">
+                            {paymentLink}
+                          </span>
+                          .
+                        </li>
+                        <li>
+                          Paste your <strong>Razorpay Payment ID</strong> (<code className="font-mono">pay_...</code>) or <strong>12-digit UPI UTR</strong> below (required before order placement; or click the checkout button to open the guided payment popup).
+                        </li>
+                      </ol>
+
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="checkout-payment-ref"
+                          className="text-[11px]"
+                        >
+                          Razorpay Payment ID / 12-Digit UPI UTR Reference *
+                        </Label>
+                        <Input
+                          id="checkout-payment-ref"
+                          value={paymentReference}
+                          onChange={(e) => {
+                            setPaymentReference(e.target.value);
+                            setPortalModalError(null);
+                          }}
+                          placeholder="e.g. pay_Q1abcXYZ123456 or 432918273645"
+                          className="h-8 font-mono text-xs"
+                        />
+                        {paymentReference.trim().length > 0 &&
+                          !hasValidPortalReference && (
+                            <p className="text-[11px] font-medium text-[#B45309]">
+                              Enter a valid Razorpay Payment ID (e.g. pay_Q1abcXYZ123456) or 12-digit UPI UTR.
+                            </p>
+                          )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <label
-                  className={`flex items-start gap-3 rounded-lg border p-3.5 cursor-pointer transition-colors ${
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors ${
                     paymentMethod === "COD"
                       ? "border-[#111827] bg-[#FAF6E8]/70"
                       : "border-[#E5E7EB] bg-white"
@@ -1099,10 +1324,14 @@ export function CheckoutClient({
                 >
                   <Lock className="h-4 w-4" />
                   {submitting
-                    ? "Processing Order..."
+                    ? "Processing Payment..."
                     : paymentMethod === "RAZORPAY"
-                      ? `Pay ${formatINR(summary.grandTotal)} & Place Order`
-                      : `Place COD Order (${formatINR(summary.grandTotal)})`}
+                      ? `Pay ${formatINR(summary.grandTotal)} & Confirm Order`
+                      : paymentMethod === "RAZORPAY_LINK"
+                        ? hasValidPortalReference
+                          ? `Submit Payment Ref & Place Order (${formatINR(summary.grandTotal)})`
+                          : `Pay ${formatINR(summary.grandTotal)} via Razorpay.me First`
+                        : `Place COD Order (${formatINR(summary.grandTotal)})`}
                 </Button>
 
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#6B7280]">
@@ -1114,6 +1343,147 @@ export function CheckoutClient({
           </div>
         </form>
       </div>
+
+      {/* Pay-First Enforcement Modal for Razorpay.me Portal */}
+      <Dialog
+        open={portalPayModalOpen}
+        onOpenChange={(open) => {
+          if (!submitting) {
+            setPortalPayModalOpen(open);
+            setPortalModalError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader className="bg-[#0F2942] text-white rounded-t-lg">
+            <DialogTitle className="flex items-center justify-between pr-8 text-sm text-white">
+              <span>Pay First via Razorpay.me</span>
+              <span className="font-mono text-xs text-[#FFD400]">
+                {formatINR(summary.grandTotal)}
+              </span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 p-5 text-xs">
+            <div className="flex items-start gap-2 rounded-md border border-[#F59E0B]/40 bg-[#FEF3C7] p-3 text-[#92400E]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                Your order will <strong>not</strong> be placed or confirmed until you complete payment on Razorpay.me and submit your Payment ID or UPI UTR below.
+              </p>
+            </div>
+
+            <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase text-[#6B7280]">
+                    Step 1 · Pay Exact Amount
+                  </p>
+                  <p className="text-base font-extrabold text-[#111827]">
+                    {formatINR(summary.grandTotal)}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void handleCopyPortalValue(
+                      summary.grandTotal.toFixed(2),
+                      "amount"
+                    )
+                  }
+                  className="h-8 text-[11px]"
+                >
+                  {copiedAmount ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#059669]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Amount
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                className="w-full bg-[#0F2942] text-white hover:bg-[#16324F]"
+                asChild
+              >
+                <a
+                  href={paymentLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPortalVisited(true)}
+                >
+                  Open Razorpay.me &amp; Pay {formatINR(summary.grandTotal)}
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+              {portalVisited && (
+                <p className="text-[11px] font-medium text-[#065F46]">
+                  Razorpay.me opened in a new tab. Once paid, enter your reference below.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="modal-payment-ref" className="text-xs font-bold">
+                Step 2 · Razorpay Payment ID or 12-Digit UPI UTR *
+              </Label>
+              <Input
+                id="modal-payment-ref"
+                value={paymentReference}
+                onChange={(e) => {
+                  setPaymentReference(e.target.value);
+                  setPortalModalError(null);
+                }}
+                placeholder="e.g. pay_Q1abcXYZ123456 or 432918273645"
+                className="font-mono text-xs"
+              />
+              <p className="text-[11px] text-[#6B7280]">
+                Copy the Payment ID (<code className="font-mono">pay_...</code>) from your Razorpay receipt or 12-digit UTR from your UPI app.
+              </p>
+            </div>
+
+            {portalModalError && (
+              <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] px-3 py-2 text-[11px] font-medium text-[#991B1B]">
+                {portalModalError}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={submitting}
+                onClick={() => {
+                  setPortalPayModalOpen(false);
+                  setPortalModalError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={submitting || !hasValidPortalReference}
+                onClick={() =>
+                  void submitDirectOrder("RAZORPAY_LINK", paymentReference)
+                }
+                className="flex-1"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                {submitting
+                  ? "Submitting Order..."
+                  : "Submit Payment Ref & Place Order"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

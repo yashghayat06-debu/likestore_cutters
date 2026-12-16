@@ -27,6 +27,7 @@ export async function GET(request: Request) {
         ...(fulfillmentStatus && fulfillmentStatus !== "ALL"
           ? {
               fulfillmentStatus: fulfillmentStatus as
+                | "PENDING_PAYMENT"
                 | "CONFIRMED"
                 | "PACKED"
                 | "SHIPPED"

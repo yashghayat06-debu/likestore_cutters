@@ -12,12 +12,15 @@ import {
   MessageCircle,
 } from "lucide-react";
 
+import { formatPaymentMethodLabel, OWNER_RAZORPAY_PAYMENT_LINK } from "@/lib/payment-constants";
+
 interface StoreFooterProps {
   address?: string;
   phone?: string;
   email?: string;
   whatsappNumber?: string;
   operatingHours?: string;
+  paymentLink?: string;
 }
 
 const PAYMENT_METHODS = [
@@ -30,6 +33,7 @@ const PAYMENT_METHODS = [
   "BHIM",
   "NetBanking",
   "Razorpay",
+  "Razorpay.me",
   "Cash on Delivery",
 ];
 
@@ -39,6 +43,7 @@ export function StoreFooter({
   email = "Thelikedesign@gmail.com",
   whatsappNumber = "919611025054",
   operatingHours = "10:00 AM to 07:00 PM Monday to Saturday",
+  paymentLink = OWNER_RAZORPAY_PAYMENT_LINK,
 }: StoreFooterProps) {
   const [subEmail, setSubEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -278,14 +283,27 @@ export function StoreFooter({
         <div className="mt-9 border-t border-white/15 pt-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-1.5">
-              {PAYMENT_METHODS.map((method) => (
-                <span
-                  key={method}
-                  className="rounded border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-white"
-                >
-                  {method}
-                </span>
-              ))}
+              {PAYMENT_METHODS.map((method) =>
+                method === "Razorpay.me" ? (
+                  <a
+                    key={method}
+                    href={paymentLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={formatPaymentMethodLabel("RAZORPAY_LINK")}
+                    className="rounded border border-[#FFD400]/50 bg-white/15 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-[#FFD400] hover:bg-white/25"
+                  >
+                    {method} ↗
+                  </a>
+                ) : (
+                  <span
+                    key={method}
+                    className="rounded border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-white"
+                  >
+                    {method}
+                  </span>
+                )
+              )}
             </div>
             <p className="text-[11px] text-zinc-400">
               Shipping: ≤₹500 (₹100) · ₹500–₹2,000 (₹50) · &gt;₹2,000 (FREE)

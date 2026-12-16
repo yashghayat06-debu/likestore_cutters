@@ -1,5 +1,15 @@
 import crypto from "node:crypto";
 import Razorpay from "razorpay";
+import {
+  OWNER_RAZORPAY_PAYMENT_LINK,
+  sanitizeRazorpayPaymentLink,
+} from "@/lib/payment-constants";
+
+export { OWNER_RAZORPAY_PAYMENT_LINK };
+
+export function getOwnerRazorpayPaymentLink(): string {
+  return sanitizeRazorpayPaymentLink(process.env.RAZORPAY_PAYMENT_LINK);
+}
 
 export interface RazorpayConfig {
   keyId: string;

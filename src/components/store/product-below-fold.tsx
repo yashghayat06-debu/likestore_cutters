@@ -39,6 +39,7 @@ interface ProductBelowFoldProps {
   initialRating: number;
   initialReviewCount: number;
   shippingConfig?: ShippingConfig;
+  warehouseState?: string;
 }
 
 export function ProductBelowFold({
@@ -55,6 +56,7 @@ export function ProductBelowFold({
   initialRating,
   initialReviewCount,
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
+  warehouseState = "Delhi",
 }: ProductBelowFoldProps) {
   const [activeTab, setActiveTab] = useState<
     "specs" | "description" | "shipping" | "datasheets"
@@ -246,8 +248,8 @@ export function ProductBelowFold({
               <p className="flex items-center gap-2 font-medium text-[#111827]">
                 <ShieldCheck className="h-4 w-4 text-[#059669]" />
                 GST Tax Invoice with HSN {hsnCode} automatically generated for
-                every order (CGST+SGST for intra-state Delhi, IGST for other
-                states).
+                every order (CGST+SGST for intra-state {warehouseState}, IGST
+                for other states).
               </p>
             </div>
           )}

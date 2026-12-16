@@ -49,19 +49,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const order = await prisma.order.findUnique({
-      where: { razorpayOrderId: parsed.data.razorpay_order_id },
-    });
-    if (!order) {
+    const [draftRow, legacyOrder] = await Promise.all([
+      prisma.razorpayCheckoutDraft.findUnique({
+        where: { razorpayOrderId: parsed.data.razorpay_order_id },
+      }),
+      prisma.order.findUnique({
+        where: { razorpayOrderId: parsed.data.razorpay_order_id },
+      }),
+    ]);
+
+    const expectedTotal = draftRow?.totalAmount ?? legacyOrder?.totalAmount;
+    if (expectedTotal === undefined) {
       return NextResponse.json(
-        { verified: false, error: "Order not found for Razorpay order ID" },
+        { verified: false, error: "Checkout session not found for Razorpay order ID" },
         { status: 404 }
       );
     }
 
     // Double-check payment status and amount directly with Razorpay server API
-    const payment = await client.payments.fetch(parsed.data.razorpay_payment_id);
-    const expectedPaise = Math.round(order.totalAmount * 100);
+    let payment = await client.payments.fetch(parsed.data.razorpay_payment_id);
+    const expectedPaise = Math.round(expectedTotal * 100);
     if (
       payment.order_id !== parsed.data.razorpay_order_id ||
       Number(payment.amount) !== expectedPaise ||
@@ -75,6 +82,30 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    if (payment.status === "authorized") {
+      try {
+        payment = await client.payments.capture(
+          parsed.data.razorpay_payment_id,
+          expectedPaise,
+          "INR"
+        );
+      } catch {
+        const refreshed = await client.payments.fetch(
+          parsed.data.razorpay_payment_id
+        );
+        if (refreshed.status !== "captured") {
+          return NextResponse.json(
+            {
+              verified: false,
+              error: `Payment was authorized but capture did not complete (${refreshed.status}).`,
+            },
+            { status: 400 }
+          );
+        }
+        payment = refreshed;
+      }
     }
 
     const finalized = await markRazorpayOrderPaid({

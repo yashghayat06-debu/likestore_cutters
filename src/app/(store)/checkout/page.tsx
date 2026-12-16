@@ -25,6 +25,7 @@ export default async function CheckoutPage() {
         initialUser={null}
         savedAddresses={[]}
         razorpayStatus={razorpayStatus}
+        paymentLink={siteContent.razorpayPaymentLink}
         shippingConfig={shippingConfig}
         warehouseState={siteContent.warehouseState}
       />
@@ -62,6 +63,7 @@ export default async function CheckoutPage() {
       }
       savedAddresses={user?.addresses ?? []}
       razorpayStatus={razorpayStatus}
+      paymentLink={siteContent.razorpayPaymentLink}
       shippingConfig={shippingConfig}
       warehouseState={siteContent.warehouseState}
     />

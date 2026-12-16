@@ -71,6 +71,7 @@ async function runCoreChecks() {
   const intra = calculateOrderGstSummary({
     items: [{ unitPrice: 1180, quantity: 1, gstRate: 18 }],
     shippingState: "Delhi",
+    storeState: "Delhi",
   });
   assert.equal(intra.isIntraState, true);
   assert.equal(intra.cgstAmount, 90);
@@ -82,6 +83,7 @@ async function runCoreChecks() {
   const inter = calculateOrderGstSummary({
     items: [{ unitPrice: 2360, quantity: 1, gstRate: 18 }],
     shippingState: "Maharashtra",
+    storeState: "Delhi",
   });
   assert.equal(inter.isIntraState, false);
   assert.equal(inter.cgstAmount, 0);
@@ -290,7 +292,7 @@ async function runHttpChecks(baseUrl: string) {
   );
   assert.equal(invRes.status, 200, "Invoice route failed");
 
-  // Clean up test order & restore stock cleanly
+  // Clean up COD test order & restore stock cleanly
   await prisma.$transaction([
     prisma.paymentTransaction.deleteMany({ where: { orderId: codJson.order.id } }),
     prisma.orderItem.deleteMany({ where: { orderId: codJson.order.id } }),
@@ -300,7 +302,128 @@ async function runHttpChecks(baseUrl: string) {
       data: { stockQty: beforeStock },
     }),
   ]);
-  console.log(`Live HTTP API, COD order (${codJson.order.orderNumber}), Invoice, & RBAC checks OK.`);
+
+  // Verify Checkout exposes owner Razorpay.me portal link & RAZORPAY_LINK order flow works
+  const checkoutRes = await fetch(`${baseUrl}/checkout`);
+  assert.equal(checkoutRes.status, 200, "Checkout route failed");
+  const checkoutHtml = await checkoutRes.text();
+  assert(
+    checkoutHtml.includes("https://razorpay.me/@LIKEDESIGNCUTTERS"),
+    "Checkout page missing owner Razorpay.me payment portal link"
+  );
+
+  const unpaidLinkRes = await fetch(`${baseUrl}/api/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: baseUrl,
+    },
+    body: JSON.stringify({
+      customerName: "Razorpay Link Buyer",
+      customerEmail: "razorpaylink.buyer@precisioncnc.in",
+      customerPhone: "9811000003",
+      shippingAddress: {
+        fullName: "Razorpay Link Buyer",
+        phone: "9811000003",
+        line1: "Plot 12, Industrial Area",
+        city: "Bengaluru",
+        state: "Karnataka",
+        pincode: "560058",
+      },
+      items: [{ variantId: sampleVariant.id, quantity: 1 }],
+      paymentMethod: "RAZORPAY_LINK",
+    }),
+  });
+  assert.equal(
+    unpaidLinkRes.status,
+    400,
+    "RAZORPAY_LINK without payment reference must be rejected (400)"
+  );
+
+  const linkOrderRes = await fetch(`${baseUrl}/api/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: baseUrl,
+    },
+    body: JSON.stringify({
+      customerName: "Razorpay Link Buyer",
+      customerEmail: "razorpaylink.buyer@precisioncnc.in",
+      customerPhone: "9811000003",
+      shippingAddress: {
+        fullName: "Razorpay Link Buyer",
+        phone: "9811000003",
+        line1: "Plot 12, Industrial Area",
+        city: "Bengaluru",
+        state: "Karnataka",
+        pincode: "560058",
+      },
+      items: [{ variantId: sampleVariant.id, quantity: 1 }],
+      paymentMethod: "RAZORPAY_LINK",
+      paymentReference: `pay_Verify${Date.now()}`,
+    }),
+  });
+  assert.equal(linkOrderRes.status, 201, "RAZORPAY_LINK order creation failed");
+  const linkJson = (await linkOrderRes.json()) as {
+    order: {
+      id: string;
+      orderNumber: string;
+      paymentMethod: string;
+      fulfillmentStatus: string;
+      paymentStatus: string;
+    };
+  };
+  assert.equal(linkJson.order.paymentMethod, "RAZORPAY_LINK");
+  assert.equal(linkJson.order.fulfillmentStatus, "PENDING_PAYMENT");
+  assert.equal(linkJson.order.paymentStatus, "PENDING");
+
+  const payRefRes = await fetch(
+    `${baseUrl}/api/orders/${encodeURIComponent(linkJson.order.orderNumber)}/payment-reference`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        paymentReference: `verify_utr_${Date.now()}`,
+        customerEmail: "razorpaylink.buyer@precisioncnc.in",
+      }),
+    }
+  );
+  assert.equal(payRefRes.status, 200, "Payment reference submission failed");
+
+  const confirmRes = await fetch(
+    `${baseUrl}/orders/${encodeURIComponent(linkJson.order.orderNumber)}/confirmation`
+  );
+  assert.equal(confirmRes.status, 200, "Order confirmation route failed");
+  const confirmHtml = await confirmRes.text();
+  assert(
+    !confirmHtml.includes("Order Confirmed:"),
+    "Unverified RAZORPAY_LINK confirmation page must NOT show Order Confirmed"
+  );
+  assert(
+    confirmHtml.includes("Payment Verification Pending:"),
+    "Unverified RAZORPAY_LINK page must show Payment Verification Pending"
+  );
+  assert(
+    confirmHtml.includes("https://razorpay.me/@LIKEDESIGNCUTTERS"),
+    "Order confirmation missing owner Razorpay.me link"
+  );
+
+  await prisma.$transaction([
+    prisma.paymentTransaction.deleteMany({ where: { orderId: linkJson.order.id } }),
+    prisma.orderItem.deleteMany({ where: { orderId: linkJson.order.id } }),
+    prisma.order.delete({ where: { id: linkJson.order.id } }),
+    prisma.productVariant.update({
+      where: { id: sampleVariant.id },
+      data: { stockQty: beforeStock },
+    }),
+  ]);
+
+  console.log(
+    `Live HTTP API, COD (${codJson.order.orderNumber}), Razorpay.me (${linkJson.order.orderNumber}), Invoice, & RBAC checks OK.`
+  );
 }
 
 async function main() {

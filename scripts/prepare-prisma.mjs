@@ -44,13 +44,19 @@ function readDatabaseUrlFromEnvFile() {
 }
 
 function buildPostgresSchema(sqliteSchema) {
-  const replaced = sqliteSchema.replace(
+  let replaced = sqliteSchema.replace(
     /(datasource\s+db\s*\{[\s\S]*?provider\s*=\s*")sqlite(")/,
     "$1postgresql$2"
   );
   if (replaced === sqliteSchema) {
     throw new Error(
       'Unable to derive PostgreSQL schema from prisma/schema.prisma (expected provider = "sqlite").'
+    );
+  }
+  if (!/binaryTargets\s*=/.test(replaced)) {
+    replaced = replaced.replace(
+      /(generator\s+client\s*\{[\s\S]*?provider\s*=\s*"prisma-client-js")(\s*\})/,
+      '$1\n  binaryTargets = ["native", "rhel-openssl-3.0.x"]$2'
     );
   }
   return replaced;
@@ -75,6 +81,7 @@ function main() {
   const forcePostgres = args.has("--postgres");
   const forceSqlite = args.has("--sqlite");
   const forceGenerate = args.has("--force");
+  const pushOnVercel = args.has("--push-on-vercel");
 
   const resolvedDatabaseUrl = (
     process.env.DATABASE_URL?.trim() || readDatabaseUrlFromEnvFile()
@@ -85,25 +92,23 @@ function main() {
   const isVercel =
     process.env.VERCEL === "1" || process.env.VERCEL === "true";
 
+  if (isVercel && !isPostgresUrl && !forceSqlite) {
+    console.warn(
+      "[prepare-prisma] WARNING: VERCEL deployment detected without a postgresql:// DATABASE_URL. Configure a PostgreSQL DATABASE_URL (Neon, Supabase, or Vercel Postgres) and AUTH_SECRET in Vercel Project Environment Variables before deploying live traffic."
+    );
+  }
+
   const usePostgres =
     !forceSqlite && (forcePostgres || isPostgresUrl || isVercel);
   const targetSchemaPath = usePostgres ? postgresSchemaPath : sqliteSchemaPath;
   const targetSchemaContent = usePostgres ? postgresSchema : sqliteSchema;
   const targetLabel = usePostgres ? "postgresql" : "sqlite";
 
-  if (
-    !forceGenerate &&
-    fs.existsSync(generatedSchemaPath) &&
-    fs.existsSync(generatedClientIndexPath)
-  ) {
-    const currentGeneratedSchema = fs.readFileSync(generatedSchemaPath, "utf8");
-    if (currentGeneratedSchema === targetSchemaContent) {
-      console.log(
-        `[prepare-prisma] @prisma/client already matches ${targetLabel} schema.`
-      );
-      return;
-    }
-  }
+  const shouldRunGenerate =
+    forceGenerate ||
+    !fs.existsSync(generatedSchemaPath) ||
+    !fs.existsSync(generatedClientIndexPath) ||
+    fs.readFileSync(generatedSchemaPath, "utf8") !== targetSchemaContent;
 
   if (!fs.existsSync(prismaCliPath)) {
     console.warn(
@@ -112,27 +117,67 @@ function main() {
     return;
   }
 
-  console.log(
-    `[prepare-prisma] Generating @prisma/client for ${targetLabel} (${path.relative(rootDir, targetSchemaPath)})...`
-  );
+  if (shouldRunGenerate) {
+    console.log(
+      `[prepare-prisma] Generating @prisma/client for ${targetLabel} (${path.relative(rootDir, targetSchemaPath)})...`
+    );
 
-  const result = spawnSync(
-    process.execPath,
-    [prismaCliPath, "generate", "--schema", targetSchemaPath],
-    {
-      cwd: rootDir,
-      stdio: "inherit",
-      env: process.env,
+    const result = spawnSync(
+      process.execPath,
+      [prismaCliPath, "generate", "--schema", targetSchemaPath],
+      {
+        cwd: rootDir,
+        stdio: "inherit",
+        env: process.env,
+      }
+    );
+
+    if (result.status !== 0) {
+      if (process.platform === "win32") {
+        console.error(
+          "[prepare-prisma] If Prisma failed with EPERM on query_engine-windows.dll.node, stop any running `next dev` / Node processes locking the engine DLL and retry."
+        );
+      }
+      process.exit(result.status ?? 1);
     }
-  );
+  } else {
+    console.log(
+      `[prepare-prisma] @prisma/client already matches ${targetLabel} schema.`
+    );
+  }
 
-  if (result.status !== 0) {
-    if (process.platform === "win32") {
-      console.error(
-        "[prepare-prisma] If Prisma failed with EPERM on query_engine-windows.dll.node, stop any running `next dev` / Node processes locking the engine DLL and retry."
+  if (
+    pushOnVercel &&
+    isVercel &&
+    usePostgres &&
+    isPostgresUrl &&
+    process.env.SKIP_PRISMA_DB_PUSH !== "1"
+  ) {
+    console.log(
+      "[prepare-prisma] Syncing PostgreSQL schema for Vercel deployment (prisma db push --skip-generate)..."
+    );
+    const pushResult = spawnSync(
+      process.execPath,
+      [
+        prismaCliPath,
+        "db",
+        "push",
+        "--schema",
+        postgresSchemaPath,
+        "--skip-generate",
+      ],
+      {
+        cwd: rootDir,
+        stdio: "inherit",
+        env: process.env,
+        timeout: 30000,
+      }
+    );
+    if (pushResult.status !== 0) {
+      console.warn(
+        "[prepare-prisma] Automatic prisma db push did not complete during build. Ensure your PostgreSQL schema is pushed with `npm run db:push:pg` using your direct PostgreSQL URL."
       );
     }
-    process.exit(result.status ?? 1);
   }
 }
 

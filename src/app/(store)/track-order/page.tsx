@@ -12,6 +12,7 @@ import {
   PhoneCall,
   MessageCircle,
   AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatINR, safeJsonParse } from "@/lib/format";
+import {
+  formatPaymentMethodLabel,
+  OWNER_RAZORPAY_PAYMENT_LINK,
+} from "@/lib/payment-constants";
 import type { ShippingAddressSnapshot } from "@/types/catalog";
 
 interface TrackedOrderItem {
@@ -351,8 +356,28 @@ function TrackOrderContent() {
                     {order.fulfillmentStatus}
                   </Badge>
                   <Badge variant="outline">
-                    {order.paymentMethod} · {order.paymentStatus}
+                    {formatPaymentMethodLabel(order.paymentMethod)} ·{" "}
+                    {order.paymentStatus}
                   </Badge>
+                  {order.paymentMethod === "RAZORPAY_LINK" &&
+                    order.paymentStatus !== "PAID" &&
+                    order.paymentStatus !== "REFUNDED" &&
+                    order.fulfillmentStatus !== "CANCELLED" && (
+                      <Button
+                        size="sm"
+                        className="bg-[#0F2942] text-white hover:bg-[#16324F]"
+                        asChild
+                      >
+                        <a
+                          href={OWNER_RAZORPAY_PAYMENT_LINK}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Pay via Razorpay.me
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </Button>
+                    )}
                   <Button size="sm" variant="outline" asChild>
                     <Link
                       href={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
@@ -367,7 +392,29 @@ function TrackOrderContent() {
 
             <CardContent className="space-y-6 pt-5">
               {/* Interactive 4-Step Fulfillment Progress Bar */}
-              {order.fulfillmentStatus !== "CANCELLED" ? (
+              {order.fulfillmentStatus === "CANCELLED" ||
+              order.paymentStatus === "FAILED" ? (
+                <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] p-4 text-xs font-semibold text-[#991B1B]">
+                  {order.paymentStatus === "FAILED"
+                    ? "Payment failed or was not completed. This order is not confirmed."
+                    : "This order has been cancelled. Contact our Delhi desk if you need assistance."}
+                </div>
+              ) : order.fulfillmentStatus === "PENDING_PAYMENT" ||
+                (order.paymentMethod !== "COD" &&
+                  order.paymentStatus === "PENDING") ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] p-4 text-xs font-semibold text-[#92400E]">
+                  <span>
+                    Payment verification is pending. Your order will move to CONFIRMED once your Razorpay payment is verified.
+                  </span>
+                  <Button size="sm" variant="outline" className="bg-white" asChild>
+                    <Link
+                      href={`/orders/${encodeURIComponent(order.orderNumber)}`}
+                    >
+                      View Payment Status
+                    </Link>
+                  </Button>
+                </div>
+              ) : (
                 <div className="rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                     {STEPS.map((step, idx) => {
@@ -411,11 +458,6 @@ function TrackOrderContent() {
                     })}
                   </div>
                 </div>
-              ) : (
-                <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] p-4 text-xs font-semibold text-[#991B1B]">
-                  This order has been cancelled. Contact our Delhi desk if you
-                  need assistance.
-                </div>
               )}
 
               {/* Dispatch & Billing Cards */}
@@ -437,6 +479,12 @@ function TrackOrderContent() {
                         </span>
                       </p>
                     </>
+                  ) : order.fulfillmentStatus === "PENDING_PAYMENT" ||
+                    (order.paymentMethod !== "COD" &&
+                      order.paymentStatus !== "PAID") ? (
+                    <p className="text-[#92400E]">
+                      Awaiting payment verification before dispatch &amp; AWB generation.
+                    </p>
                   ) : (
                     <p className="text-[#4B5563]">
                       Order confirmed — AWB tracking number generates within 1–2

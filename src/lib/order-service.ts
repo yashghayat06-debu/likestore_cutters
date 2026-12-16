@@ -1,7 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { normalizeIndianPhone } from "@/lib/auth";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import {
+  sendOrderConfirmationEmail,
+  sendOrderPaymentPendingEmail,
+} from "@/lib/email";
 import { formatINR } from "@/lib/format";
+import { formatPaymentMethodLabel } from "@/lib/payment-constants";
 import { calculateOrderGstSummary, roundINR, type OrderGstSummary } from "@/lib/gst";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 import { getBaseUrl } from "@/lib/url";
@@ -150,7 +154,8 @@ export async function validateAndBuildOrderDraft(params: {
             { customerEmail },
             { customerPhone },
           ],
-          fulfillmentStatus: { not: "CANCELLED" },
+          fulfillmentStatus: { notIn: ["CANCELLED", "PENDING_PAYMENT"] },
+          paymentStatus: { not: "FAILED" },
         },
       });
       if (priorOrders > 0) {
@@ -249,14 +254,36 @@ export async function notifyOrderConfirmed(order: {
     customerName: order.customerName,
     orderNumber: order.orderNumber,
     totalFormatted: formatINR(order.totalAmount),
-    paymentMethod: order.paymentMethod,
+    paymentMethod: formatPaymentMethodLabel(order.paymentMethod),
     paymentStatus: order.paymentStatus,
     invoiceUrl,
   });
 }
 
+export async function notifyOrderPaymentPending(order: {
+  customerEmail: string;
+  customerName: string;
+  orderNumber: string;
+  totalAmount: number;
+  paymentReference: string;
+}) {
+  if (order.customerEmail.endsWith("@otp.likestorecutters.local")) return;
+  const baseUrl = getBaseUrl();
+  const orderUrl = `${baseUrl}/orders/${encodeURIComponent(order.orderNumber)}`;
+  await sendOrderPaymentPendingEmail({
+    to: order.customerEmail,
+    customerName: order.customerName,
+    orderNumber: order.orderNumber,
+    totalFormatted: formatINR(order.totalAmount),
+    paymentReference: order.paymentReference,
+    orderUrl,
+  });
+}
+
 /**
- * Idempotently marks a Razorpay order as PAID, records PaymentTransaction, and decrements stock once.
+ * Idempotently creates or updates a confirmed PAID order once Razorpay payment is verified/captured.
+ * Prefers finalizing a RazorpayCheckoutDraft (so unpaid Razorpay attempts never create Order records),
+ * and falls back to legacy pre-created Orders matching razorpayOrderId.
  */
 export async function markRazorpayOrderPaid(params: {
   razorpayOrderId: string;
@@ -273,6 +300,112 @@ export async function markRazorpayOrderPaid(params: {
 
     if (existingPaidTx && existingPaidTx.status === "CAPTURED") {
       return { order: existingPaidTx.order, alreadyProcessed: true };
+    }
+
+    const draftRow = await tx.razorpayCheckoutDraft.findUnique({
+      where: { razorpayOrderId: params.razorpayOrderId },
+    });
+
+    if (draftRow) {
+      if (draftRow.status === "COMPLETED" && draftRow.orderNumber) {
+        const existingDraftOrder = await tx.order.findUnique({
+          where: { orderNumber: draftRow.orderNumber },
+          include: { items: true },
+        });
+        if (existingDraftOrder) {
+          return { order: existingDraftOrder, alreadyProcessed: true };
+        }
+      }
+
+      const existingByGateway = await tx.order.findUnique({
+        where: { razorpayOrderId: params.razorpayOrderId },
+        include: { items: true },
+      });
+      if (existingByGateway && existingByGateway.paymentStatus === "PAID") {
+        return { order: existingByGateway, alreadyProcessed: true };
+      }
+
+      const draft = JSON.parse(draftRow.draftJson) as ValidatedOrderDraft;
+
+      for (const line of draft.lineSnapshots) {
+        const decResult = await tx.productVariant.updateMany({
+          where: { id: line.variantId, stockQty: { gte: line.quantity } },
+          data: { stockQty: { decrement: line.quantity } },
+        });
+        if (decResult.count !== 1) {
+          throw new OrderServiceError(
+            409,
+            `Insufficient stock for ${line.skuSnapshot} during payment capture.`
+          );
+        }
+      }
+
+      const nextOrderNumber = await generateNextOrderNumber(tx);
+
+      const createdOrder = await tx.order.create({
+        data: {
+          orderNumber: nextOrderNumber,
+          userId: draftRow.userId,
+          customerName: draft.customerName,
+          customerEmail: draft.customerEmail,
+          customerPhone: draft.customerPhone,
+          shippingAddressJson: draft.shippingAddressJson,
+          companyName: draft.companyName,
+          gstin: draft.gstin,
+          subtotal: draft.gstSummary.subtotal,
+          discountAmount: draft.gstSummary.discountAmount,
+          shippingFee: draft.gstSummary.shippingFee,
+          cgstAmount: draft.gstSummary.cgstAmount,
+          sgstAmount: draft.gstSummary.sgstAmount,
+          igstAmount: draft.gstSummary.igstAmount,
+          totalAmount: draft.gstSummary.grandTotal,
+          paymentMethod: "RAZORPAY",
+          paymentStatus: "PAID",
+          fulfillmentStatus: "CONFIRMED",
+          razorpayOrderId: params.razorpayOrderId,
+          couponCode: draft.couponCode,
+          items: {
+            create: draft.lineSnapshots.map((item) => ({
+              productId: item.productId,
+              variantId: item.variantId,
+              titleSnapshot: item.titleSnapshot,
+              variantSnapshot: item.variantSnapshot,
+              skuSnapshot: item.skuSnapshot,
+              hsnSnapshot: item.hsnSnapshot,
+              unitPrice: item.unitPrice,
+              quantity: item.quantity,
+              lineTotal: item.lineTotal,
+            })),
+          },
+          payments: {
+            create: {
+              provider: "RAZORPAY",
+              gatewayOrderId: params.razorpayOrderId,
+              gatewayPaymentId: params.razorpayPaymentId,
+              gatewaySignature: params.razorpaySignature ?? null,
+              method: params.method ?? null,
+              amount: draft.gstSummary.grandTotal,
+              currency: "INR",
+              status: "CAPTURED",
+              rawPayloadJson: params.rawPayload
+                ? JSON.stringify(params.rawPayload)
+                : null,
+            },
+          },
+        },
+        include: { items: true },
+      });
+
+      await tx.razorpayCheckoutDraft.update({
+        where: { id: draftRow.id },
+        data: {
+          status: "COMPLETED",
+          orderNumber: createdOrder.orderNumber,
+          failureReason: null,
+        },
+      });
+
+      return { order: createdOrder, alreadyProcessed: false };
     }
 
     const order = await tx.order.findUnique({

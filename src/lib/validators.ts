@@ -7,6 +7,19 @@ export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 
 export const INDIAN_PHONE_REGEX = /^(?:\+91[\s-]?)?[6-9][0-9]{9}$/;
 
+export const RAZORPAY_PAYMENT_REF_REGEX =
+  /^(?:pay_[A-Za-z0-9]{10,24}|[0-9]{12}|(?=.*\d)[A-Za-z0-9_-]{10,40})$/;
+
+export const razorpayPaymentRefSchema = z
+  .string()
+  .trim()
+  .min(10, "Enter a valid Razorpay Payment ID (pay_...) or 12-digit UPI UTR")
+  .max(120, "Payment reference cannot exceed 120 characters")
+  .regex(
+    RAZORPAY_PAYMENT_REF_REGEX,
+    "Enter a valid Razorpay Payment ID (e.g. pay_Q1abcXYZ123456) or 12-digit UPI UTR reference"
+  );
+
 export const gstinSchema = z
   .string()
   .trim()
@@ -122,8 +135,18 @@ export const checkoutPayloadSchema = z.object({
   gstin: optionalGstinSchema,
   shippingAddress: shippingAddressSchema,
   items: z.array(checkoutItemSchema).min(1, "Cart cannot be empty"),
-  paymentMethod: z.enum(["RAZORPAY", "COD"]),
+  paymentMethod: z.enum(["RAZORPAY", "RAZORPAY_LINK", "COD"]),
+  paymentReference: z
+    .string()
+    .trim()
+    .max(120, "Payment reference cannot exceed 120 characters")
+    .optional(),
   couponCode: z.string().trim().toUpperCase().optional(),
+});
+
+export const orderPaymentReferenceSchema = z.object({
+  paymentReference: razorpayPaymentRefSchema,
+  customerEmail: z.string().trim().email("Enter a valid billing email").optional(),
 });
 
 export const wholesaleInquirySchema = z.object({
@@ -248,7 +271,14 @@ export const adminVariantPatchSchema = z
 
 export const adminOrderPatchSchema = z.object({
   fulfillmentStatus: z
-    .enum(["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"])
+    .enum([
+      "PENDING_PAYMENT",
+      "CONFIRMED",
+      "PACKED",
+      "SHIPPED",
+      "DELIVERED",
+      "CANCELLED",
+    ])
     .optional(),
   paymentStatus: z
     .enum(["PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED"])
@@ -331,6 +361,28 @@ export const adminSettingsPayloadSchema = z.object({
     operatingHours: z.string().trim().min(3).max(120),
     announcementText: z.string().trim().min(3).max(200),
     announcementCode: z.string().trim().min(2).max(30),
+    razorpayPaymentLink: z
+      .string()
+      .trim()
+      .url("Enter a valid https:// Razorpay payment link")
+      .refine(
+        (u) => {
+          try {
+            const parsed = new URL(u);
+            return (
+              parsed.protocol === "https:" &&
+              (parsed.hostname === "razorpay.me" ||
+                parsed.hostname.endsWith(".razorpay.me") ||
+                parsed.hostname === "rzp.io")
+            );
+          } catch {
+            return false;
+          }
+        },
+        "Payment link must use https://razorpay.me/... or https://rzp.io/..."
+      )
+      .optional()
+      .default("https://razorpay.me/@LIKEDESIGNCUTTERS"),
   }),
 });
 

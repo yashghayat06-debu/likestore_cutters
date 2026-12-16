@@ -25,7 +25,10 @@ export default async function AdminCustomersPage() {
       isActive: true,
       createdAt: true,
       orders: {
-        where: { fulfillmentStatus: { not: "CANCELLED" } },
+        where: {
+          fulfillmentStatus: { notIn: ["CANCELLED", "PENDING_PAYMENT"] },
+          paymentStatus: { not: "FAILED" },
+        },
         select: { totalAmount: true },
       },
     },

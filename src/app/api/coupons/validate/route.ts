@@ -66,7 +66,8 @@ export async function POST(request: Request) {
         const priorOrderCount = await prisma.order.count({
           where: {
             OR: orFilters,
-            fulfillmentStatus: { not: "CANCELLED" },
+            fulfillmentStatus: { notIn: ["CANCELLED", "PENDING_PAYMENT"] },
+            paymentStatus: { not: "FAILED" },
           },
         });
 

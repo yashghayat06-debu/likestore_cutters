@@ -14,6 +14,7 @@ enum UserRole {
 
 enum PaymentMethod {
   RAZORPAY
+  RAZORPAY_LINK
   COD
 }
 
@@ -35,11 +36,18 @@ enum PaymentTransactionStatus {
 }
 
 enum FulfillmentStatus {
+  PENDING_PAYMENT
   CONFIRMED
   PACKED
   SHIPPED
   DELIVERED
   CANCELLED
+}
+
+enum RazorpayDraftStatus {
+  CREATED
+  COMPLETED
+  FAILED
 }
 
 enum DiscountType {
@@ -419,4 +427,21 @@ model AuditLog {
 
   @@index([action, createdAt])
   @@index([actorUserId])
+}
+
+model RazorpayCheckoutDraft {
+  id              String              @id @default(cuid())
+  razorpayOrderId String              @unique
+  userId          String?
+  customerEmail   String
+  totalAmount     Float
+  draftJson       String
+  status          RazorpayDraftStatus @default(CREATED)
+  orderNumber     String?
+  failureReason   String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @default(now()) @updatedAt
+
+  @@index([userId])
+  @@index([status, createdAt])
 }

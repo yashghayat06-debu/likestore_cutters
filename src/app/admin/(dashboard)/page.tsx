@@ -61,7 +61,10 @@ export default async function AdminDashboardPage() {
     ]);
 
   const activeOrders = orders.filter(
-    (o) => o.fulfillmentStatus !== "CANCELLED"
+    (o) =>
+      o.fulfillmentStatus !== "CANCELLED" &&
+      o.fulfillmentStatus !== "PENDING_PAYMENT" &&
+      o.paymentStatus !== "FAILED"
   );
   const totalRevenue = roundCurrency(
     activeOrders.reduce((sum, o) => sum + o.totalAmount, 0)

@@ -31,6 +31,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatINR, safeJsonParse } from "@/lib/format";
+import { formatPaymentMethodLabel } from "@/lib/payment-constants";
 import type { ShippingAddressSnapshot } from "@/types/catalog";
 
 export interface AdminOrderItem {
@@ -42,6 +43,15 @@ export interface AdminOrderItem {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+}
+
+export interface AdminOrderPayment {
+  id: string;
+  provider: string;
+  gatewayOrderId: string | null;
+  gatewayPaymentId: string | null;
+  status: string;
+  method: string | null;
 }
 
 export interface AdminOrderRow {
@@ -69,6 +79,7 @@ export interface AdminOrderRow {
     | "REFUNDED"
     | "PARTIALLY_REFUNDED";
   fulfillmentStatus:
+    | "PENDING_PAYMENT"
     | "CONFIRMED"
     | "PACKED"
     | "SHIPPED"
@@ -78,6 +89,7 @@ export interface AdminOrderRow {
   awbNumber: string | null;
   couponCode: string | null;
   createdAt: string;
+  payments?: AdminOrderPayment[];
   items: AdminOrderItem[];
 }
 
@@ -240,6 +252,57 @@ export function OrdersManagerClient({
     }
   };
 
+  const handleVerifyPaymentAndConfirm = async () => {
+    if (!selectedOrder) return;
+    setSaving(true);
+    setDrawerError(null);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${selectedOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paymentStatus: "PAID",
+          fulfillmentStatus:
+            selectedOrder.fulfillmentStatus === "PENDING_PAYMENT"
+              ? "CONFIRMED"
+              : selectedOrder.fulfillmentStatus,
+          courierName: draftCourier.trim(),
+          awbNumber: draftAwb.trim().toUpperCase(),
+        }),
+      });
+      const data = (await res.json()) as {
+        order?: AdminOrderRow;
+        error?: string;
+      };
+      if (!res.ok || !data.order) {
+        setDrawerError(data.error ?? "Failed to verify payment");
+        return;
+      }
+      const updatedOrder: AdminOrderRow = {
+        ...data.order,
+        createdAt:
+          typeof data.order.createdAt === "string"
+            ? data.order.createdAt
+            : new Date(data.order.createdAt).toISOString(),
+      };
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+      );
+      setSelectedOrder(updatedOrder);
+      setDraftStatus(updatedOrder.fulfillmentStatus);
+      setDraftPaymentStatus(updatedOrder.paymentStatus);
+      setToast(
+        `Verified payment & confirmed order ${updatedOrder.orderNumber}.`
+      );
+      router.refresh();
+    } catch {
+      setDrawerError("Network error while confirming payment.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
@@ -280,6 +343,8 @@ export function OrdersManagerClient({
         prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
       );
       setSelectedOrder(updatedOrder);
+      setDraftStatus(updatedOrder.fulfillmentStatus);
+      setDraftPaymentStatus(updatedOrder.paymentStatus);
       setToast(
         `Updated ${updatedOrder.orderNumber} → ${updatedOrder.fulfillmentStatus}${
           updatedOrder.awbNumber ? ` (AWB: ${updatedOrder.awbNumber})` : ""
@@ -303,11 +368,11 @@ export function OrdersManagerClient({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-extrabold text-[#111827] sm:text-2xl">
+        <h1 className="flex items-center gap-2 text-xl font-extrabold text-[#111827] sm:text-2xl">
           Orders &amp; Fulfillment Manager
         </h1>
         <p className="text-xs text-[#6B7280]">
-          Update order workflow stages (CONFIRMED → PACKED → SHIPPED → DELIVERED), assign courier AWB numbers, and print GST tax invoices
+          Verify Razorpay payments, update workflow stages (PENDING_PAYMENT → CONFIRMED → PACKED → SHIPPED → DELIVERED), assign courier AWB numbers, and print GST tax invoices
         </p>
       </div>
 
@@ -357,6 +422,7 @@ export function OrdersManagerClient({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All Fulfillment Stages</SelectItem>
+                <SelectItem value="PENDING_PAYMENT">Pending Payment</SelectItem>
                 <SelectItem value="CONFIRMED">Confirmed</SelectItem>
                 <SelectItem value="PACKED">Packed</SelectItem>
                 <SelectItem value="SHIPPED">Shipped</SelectItem>
@@ -425,8 +491,13 @@ export function OrdersManagerClient({
                           {order.paymentStatus}
                         </Badge>
                         <span className="text-[11px] text-[#6B7280]">
-                          {order.paymentMethod}
+                          {formatPaymentMethodLabel(order.paymentMethod)}
                         </span>
+                        {order.payments?.[0]?.gatewayPaymentId && (
+                          <span className="font-mono text-[10px] text-[#0F2942]">
+                            Ref: {order.payments[0].gatewayPaymentId}
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -535,6 +606,40 @@ export function OrdersManagerClient({
                   </div>
                 )}
 
+                {selectedOrder.paymentMethod !== "COD" &&
+                  selectedOrder.paymentStatus === "PENDING" &&
+                  selectedOrder.fulfillmentStatus !== "CANCELLED" && (
+                    <div className="space-y-2.5 rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] p-4 text-xs">
+                      <p className="font-bold text-[#92400E]">
+                        Online Payment Verification Required
+                      </p>
+                      <p className="text-[#78350F]">
+                        {selectedOrder.payments?.[0]?.gatewayPaymentId ? (
+                          <>
+                            Customer submitted payment reference:{" "}
+                            <strong className="font-mono">
+                              {selectedOrder.payments[0].gatewayPaymentId}
+                            </strong>
+                          </>
+                        ) : (
+                          "No payment reference recorded yet."
+                        )}
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void handleVerifyPaymentAndConfirm()}
+                        className="bg-[#065F46] text-white hover:bg-[#047857]"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {saving
+                          ? "Confirming..."
+                          : "Verify Payment Received & Confirm Order"}
+                      </Button>
+                    </div>
+                  )}
+
                 {/* Fulfillment Update Form */}
                 <form
                   onSubmit={(e) => void handleSaveOrder(e)}
@@ -562,6 +667,9 @@ export function OrdersManagerClient({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="PENDING_PAYMENT">
+                            PENDING_PAYMENT
+                          </SelectItem>
                           <SelectItem value="CONFIRMED">CONFIRMED</SelectItem>
                           <SelectItem value="PACKED">PACKED</SelectItem>
                           <SelectItem value="SHIPPED">SHIPPED</SelectItem>

@@ -21,6 +21,18 @@ export default async function AdminOrdersPage({
     orderBy: { createdAt: "desc" },
     include: {
       items: true,
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        select: {
+          id: true,
+          provider: true,
+          gatewayOrderId: true,
+          gatewayPaymentId: true,
+          status: true,
+          method: true,
+        },
+      },
     },
   });
 
@@ -48,6 +60,7 @@ export default async function AdminOrdersPage({
     awbNumber: o.awbNumber,
     couponCode: o.couponCode,
     createdAt: o.createdAt.toISOString(),
+    payments: o.payments,
     items: o.items.map((item) => ({
       id: item.id,
       titleSnapshot: item.titleSnapshot,

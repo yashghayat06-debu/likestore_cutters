@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -6,14 +7,16 @@ import {
   clearUserDbCart,
   generateNextOrderNumber,
   notifyOrderConfirmed,
+  notifyOrderPaymentPending,
   OrderServiceError,
   validateAndBuildOrderDraft,
 } from "@/lib/order-service";
 import { checkRateLimit, getRequestIp } from "@/lib/rate-limit";
 import { verifySameOrigin } from "@/lib/security";
-import { checkoutPayloadSchema } from "@/lib/validators";
+import { getSiteContentConfig } from "@/lib/store-settings";
+import { checkoutPayloadSchema, razorpayPaymentRefSchema } from "@/lib/validators";
 
-const codOrderSchema = checkoutPayloadSchema.extend({
+const directOrderSchema = checkoutPayloadSchema.extend({
   claimGstCredit: z.boolean().optional(),
 });
 
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
 
   try {
     const body = (await request.json()) as unknown;
-    const parsed = codOrderSchema.safeParse(body);
+    const parsed = directOrderSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     const payload = parsed.data;
-    if (payload.paymentMethod !== "COD") {
+    if (payload.paymentMethod === "RAZORPAY") {
       return NextResponse.json(
         {
           error:
@@ -55,11 +58,34 @@ export async function POST(request: Request) {
       );
     }
 
-    const session = await getSession();
+    const isRazorpayLink = payload.paymentMethod === "RAZORPAY_LINK";
+    let cleanPaymentRef: string | null = null;
+    if (isRazorpayLink) {
+      const refParsed = razorpayPaymentRefSchema.safeParse(
+        payload.paymentReference ?? ""
+      );
+      if (!refParsed.success) {
+        return NextResponse.json(
+          {
+            error:
+              "Please complete payment on Razorpay.me first and enter your Razorpay Payment ID (e.g. pay_...) or 12-digit UPI UTR reference.",
+          },
+          { status: 400 }
+        );
+      }
+      cleanPaymentRef = refParsed.data;
+    }
+
+    const [session, siteContent] = await Promise.all([
+      getSession(),
+      getSiteContentConfig(),
+    ]);
     const draft = await validateAndBuildOrderDraft({
       ...payload,
       sessionUserId: session?.userId ?? null,
     });
+
+    const paymentLinkUrl = siteContent.razorpayPaymentLink;
 
     const createdOrder = await prisma.$transaction(async (tx) => {
       for (const line of draft.lineSnapshots) {
@@ -94,9 +120,9 @@ export async function POST(request: Request) {
           sgstAmount: draft.gstSummary.sgstAmount,
           igstAmount: draft.gstSummary.igstAmount,
           totalAmount: draft.gstSummary.grandTotal,
-          paymentMethod: "COD",
+          paymentMethod: payload.paymentMethod,
           paymentStatus: "PENDING",
-          fulfillmentStatus: "CONFIRMED",
+          fulfillmentStatus: isRazorpayLink ? "PENDING_PAYMENT" : "CONFIRMED",
           couponCode: draft.couponCode,
           items: {
             create: draft.lineSnapshots.map((item) => ({
@@ -112,13 +138,28 @@ export async function POST(request: Request) {
             })),
           },
           payments: {
-            create: {
-              provider: "COD",
-              method: "cod",
-              amount: draft.gstSummary.grandTotal,
-              currency: "INR",
-              status: "CREATED",
-            },
+            create: isRazorpayLink
+              ? {
+                  provider: "RAZORPAY_LINK",
+                  gatewayOrderId: paymentLinkUrl,
+                  gatewayPaymentId: cleanPaymentRef,
+                  method: "razorpay_me",
+                  amount: draft.gstSummary.grandTotal,
+                  currency: "INR",
+                  status: "AUTHORIZED",
+                  rawPayloadJson: JSON.stringify({
+                    paymentLink: paymentLinkUrl,
+                    paymentReference: cleanPaymentRef,
+                    source: "razorpay_me_portal",
+                  }),
+                }
+              : {
+                  provider: "COD",
+                  method: "cod",
+                  amount: draft.gstSummary.grandTotal,
+                  currency: "INR",
+                  status: "CREATED",
+                },
           },
         },
         include: { items: true },
@@ -128,12 +169,31 @@ export async function POST(request: Request) {
     });
 
     await clearUserDbCart(session?.userId);
-    await notifyOrderConfirmed(createdOrder);
+    if (isRazorpayLink && cleanPaymentRef) {
+      await notifyOrderPaymentPending({
+        ...createdOrder,
+        paymentReference: cleanPaymentRef,
+      });
+    } else {
+      await notifyOrderConfirmed(createdOrder);
+    }
 
     return NextResponse.json({ order: createdOrder }, { status: 201 });
   } catch (err) {
     if (err instanceof OrderServiceError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "This Razorpay / UPI payment reference is already attached to another order.",
+        },
+        { status: 409 }
+      );
     }
     console.error("Order creation error:", err);
     return NextResponse.json(

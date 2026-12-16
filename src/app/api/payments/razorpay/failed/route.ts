@@ -20,6 +20,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
 
+    const reason = parsed.data.reason ?? "Payment cancelled or declined";
+
+    await prisma.razorpayCheckoutDraft.updateMany({
+      where: {
+        razorpayOrderId: parsed.data.razorpay_order_id,
+        status: { not: "COMPLETED" },
+      },
+      data: {
+        status: "FAILED",
+        failureReason: reason,
+      },
+    });
+
     const order = await prisma.order.findUnique({
       where: { razorpayOrderId: parsed.data.razorpay_order_id },
     });
@@ -30,14 +43,17 @@ export async function POST(request: Request) {
     await prisma.$transaction([
       prisma.order.update({
         where: { id: order.id },
-        data: { paymentStatus: "FAILED" },
+        data: {
+          paymentStatus: "FAILED",
+          fulfillmentStatus: "CANCELLED",
+        },
       }),
       prisma.paymentTransaction.updateMany({
         where: { orderId: order.id, gatewayOrderId: parsed.data.razorpay_order_id },
         data: {
           status: "FAILED",
           gatewayPaymentId: parsed.data.razorpay_payment_id ?? undefined,
-          failureReason: parsed.data.reason ?? "Payment cancelled or declined",
+          failureReason: reason,
         },
       }),
     ]);

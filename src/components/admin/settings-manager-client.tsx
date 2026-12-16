@@ -229,19 +229,34 @@ export function SettingsManagerClient({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-xs space-y-2">
           <p className="font-bold text-[#111827] flex items-center justify-between">
-            Razorpay Payment Gateway
+            Razorpay Payments &amp; Owner Portal
             <Badge
-              variant={providerStatus.razorpayConfigured ? "inStock" : "soldOut"}
+              variant={
+                providerStatus.razorpayConfigured ? "inStock" : "newArrival"
+              }
             >
-              {providerStatus.razorpayMode.toUpperCase()}
+              {providerStatus.razorpayConfigured
+                ? `${providerStatus.razorpayMode.toUpperCase()} API`
+                : "RAZORPAY.ME LINK"}
             </Badge>
+          </p>
+          <p className="text-[11px] text-[#4B5563]">
+            Direct owner portal:{" "}
+            <a
+              href={content.razorpayPaymentLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono font-semibold text-[#0F2942] underline break-all"
+            >
+              {content.razorpayPaymentLink}
+            </a>
           </p>
           <p className="text-[11px] text-[#6B7280]">
             {providerStatus.razorpayConfigured
-              ? `Key ${providerStatus.razorpayMaskedKey ?? "configured"} · Webhook: ${
+              ? `Instant API Key ${providerStatus.razorpayMaskedKey ?? "configured"} · Webhook: ${
                   providerStatus.razorpayWebhookConfigured ? "Set" : "Optional/Unset"
                 }`
-              : "Paste rzp_test_ / rzp_live_ keys into .env and restart the server."}
+              : "Customers pay online via Razorpay.me portal; optionally set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET for modal auto-capture."}
           </p>
           <Button
             type="button"
@@ -251,7 +266,7 @@ export function SettingsManagerClient({
             onClick={() => void handleVerifyRazorpay()}
             className="h-7 px-2.5 text-[11px]"
           >
-            {testingRzp ? "Checking..." : "Test Razorpay Connection"}
+            {testingRzp ? "Checking..." : "Test Razorpay API Connection"}
           </Button>
         </div>
 
@@ -751,6 +766,21 @@ export function SettingsManagerClient({
                           operatingHours: e.target.value,
                         }))
                       }
+                    />
+                  </div>
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label>Owner Razorpay.me Payment Portal Link</Label>
+                    <Input
+                      type="url"
+                      value={content.razorpayPaymentLink}
+                      onChange={(e) =>
+                        setContent((c) => ({
+                          ...c,
+                          razorpayPaymentLink: e.target.value,
+                        }))
+                      }
+                      placeholder="https://razorpay.me/@LIKEDESIGNCUTTERS"
+                      className="font-mono"
                     />
                   </div>
                 </CardContent>

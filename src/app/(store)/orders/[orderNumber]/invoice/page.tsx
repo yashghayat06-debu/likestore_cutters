@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { amountInWordsINR, formatINR, safeJsonParse } from "@/lib/format";
+import { formatPaymentMethodLabel } from "@/lib/payment-constants";
 import { roundINR } from "@/lib/gst";
 import { PrintInvoiceButton } from "@/components/store/print-invoice-button";
 import { getSiteContentConfig } from "@/lib/store-settings";
@@ -75,6 +76,11 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
     Math.max(0, netItems - totalTax)
   );
 
+  const isUnpaidOnlineOrder =
+    order.paymentMethod !== "COD" &&
+    order.paymentStatus !== "PAID" &&
+    order.paymentStatus !== "PARTIALLY_REFUNDED";
+
   return (
     <div className="bg-[#F9FAFB] py-8 print:bg-white print:py-0">
       <style>{`@media print { @page { size: A4; margin: 12mm; } header, footer, nav { display: none !important; } }`}</style>
@@ -91,13 +97,21 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
           <PrintInvoiceButton />
         </div>
 
+        {isUnpaidOnlineOrder && (
+          <div className="rounded-md border border-[#F59E0B]/50 bg-[#FEF3C7] px-4 py-3 text-xs font-semibold text-[#92400E]">
+            PROFORMA SUMMARY — Payment is {order.paymentStatus}. Official GST Tax Invoice becomes valid only after payment is verified and order is confirmed.
+          </div>
+        )}
+
         {/* Printable A4 Tax Invoice */}
         <div className="rounded-md border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-8 print:border-0 print:shadow-none print:p-0">
           {/* Header: Seller & Invoice Meta */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#111827] pb-5">
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D97706]">
-                TAX INVOICE · ORIGINAL FOR RECIPIENT
+                {isUnpaidOnlineOrder
+                  ? "PROFORMA ORDER SUMMARY · PAYMENT PENDING"
+                  : "TAX INVOICE · ORIGINAL FOR RECIPIENT"}
               </p>
               <h1 className="mt-1 text-xl font-extrabold text-[#111827] sm:text-2xl">
                 {siteContent.legalCompanyName}
@@ -129,7 +143,8 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
                 </strong>
               </p>
               <p>
-                Payment Mode: <strong>{order.paymentMethod}</strong> (
+                Payment Mode:{" "}
+                <strong>{formatPaymentMethodLabel(order.paymentMethod)}</strong> (
                 {order.paymentStatus})
               </p>
             </div>
@@ -180,7 +195,7 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
                     Supply Type:{" "}
                     {isInterState
                       ? "Inter-State (IGST)"
-                      : "Intra-State Delhi (CGST + SGST)"}
+                      : `Intra-State ${siteContent.warehouseState} (CGST + SGST)`}
                   </p>
                 </>
               )}
@@ -261,7 +276,8 @@ export default async function GstInvoicePage({ params }: InvoicePageProps) {
               <p className="text-[11px] text-[#4B5563]">
                 Declaration: We declare that this invoice shows the actual
                 price of the CNC tooling goods described and that all
-                particulars are true and correct. Subject to Delhi Jurisdiction.
+                particulars are true and correct. Subject to{" "}
+                {siteContent.warehouseState} Jurisdiction.
               </p>
             </div>
 

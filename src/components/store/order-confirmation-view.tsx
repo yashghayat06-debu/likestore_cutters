@@ -7,12 +7,17 @@ import {
   ArrowRight,
   Truck,
   Clock,
+  AlertCircle,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatINR, safeJsonParse } from "@/lib/format";
+import { formatPaymentMethodLabel } from "@/lib/payment-constants";
+import { getSiteContentConfig } from "@/lib/store-settings";
+import { RazorpayLinkPaymentPanel } from "@/components/store/razorpay-link-payment-panel";
 import type { ShippingAddressSnapshot } from "@/types/catalog";
 
 interface OrderDetailViewProps {
@@ -24,14 +29,37 @@ export async function OrderConfirmationView({
 }: OrderDetailViewProps) {
   const decodedOrderNo = decodeURIComponent(orderNumber);
 
-  const order = await prisma.order.findUnique({
-    where: { orderNumber: decodedOrderNo },
-    include: { items: true },
-  });
+  const [order, siteContent, session] = await Promise.all([
+    prisma.order.findUnique({
+      where: { orderNumber: decodedOrderNo },
+      include: {
+        items: true,
+        payments: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
+      },
+    }),
+    getSiteContentConfig(),
+    getSession(),
+  ]);
 
   if (!order) {
     notFound();
   }
+
+  const latestPayment = order.payments[0] ?? null;
+  const isSignedInOwner = Boolean(
+    session && (session.role === "ADMIN" || order.userId === session.userId)
+  );
+  const paymentMethodLabel = formatPaymentMethodLabel(order.paymentMethod);
+
+  const isPaymentFailed =
+    order.paymentStatus === "FAILED" || order.fulfillmentStatus === "CANCELLED";
+  const isAwaitingPayment =
+    !isPaymentFailed &&
+    (order.fulfillmentStatus === "PENDING_PAYMENT" ||
+      (order.paymentMethod !== "COD" && order.paymentStatus === "PENDING"));
 
   const address = safeJsonParse<ShippingAddressSnapshot | null>(
     order.shippingAddressJson,
@@ -41,28 +69,83 @@ export async function OrderConfirmationView({
   return (
     <div className="bg-[#F9FAFB] py-8">
       <div className="mx-auto max-w-4xl space-y-6 px-4">
-        <div className="rounded-md border border-[#10B981]/30 bg-[#ECFDF5] p-6">
+        <div
+          className={`rounded-md border p-6 ${
+            isPaymentFailed
+              ? "border-[#EF4444]/40 bg-[#FEE2E2]"
+              : isAwaitingPayment
+                ? "border-[#F59E0B]/50 bg-[#FEF3C7]"
+                : "border-[#10B981]/30 bg-[#ECFDF5]"
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-[#059669]" />
+              {isPaymentFailed ? (
+                <AlertCircle className="mt-0.5 h-7 w-7 shrink-0 text-[#DC2626]" />
+              ) : isAwaitingPayment ? (
+                <Clock className="mt-0.5 h-7 w-7 shrink-0 text-[#D97706]" />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-[#059669]" />
+              )}
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-extrabold text-[#065F46]">
-                    Order Confirmed: {order.orderNumber}
+                  <h1
+                    className={`text-xl font-extrabold ${
+                      isPaymentFailed
+                        ? "text-[#991B1B]"
+                        : isAwaitingPayment
+                          ? "text-[#92400E]"
+                          : "text-[#065F46]"
+                    }`}
+                  >
+                    {isPaymentFailed
+                      ? `Order Not Confirmed: ${order.orderNumber}`
+                      : isAwaitingPayment
+                        ? `Payment Verification Pending: ${order.orderNumber}`
+                        : `Order Confirmed: ${order.orderNumber}`}
                   </h1>
-                  <Badge variant="inStock">
-                    {order.paymentMethod} · {order.paymentStatus}
+                  <Badge
+                    variant={
+                      isPaymentFailed
+                        ? "soldOut"
+                        : isAwaitingPayment
+                          ? "newArrival"
+                          : "inStock"
+                    }
+                  >
+                    {paymentMethodLabel} · {order.paymentStatus}
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-[#047857]">
-                  Thank you, {order.customerName}. Your CNC tooling order is{" "}
-                  <strong>{order.fulfillmentStatus}</strong>.
-                </p>
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#065F46]">
-                  <Clock className="h-3.5 w-3.5" />
-                  Expected delivery timeline: 3–8 business days (AWB tracking
-                  generated within 1–2 business days).
-                </p>
+                {isPaymentFailed ? (
+                  <p className="mt-1 text-xs text-[#991B1B]">
+                    Payment was not completed or this order was cancelled. No confirmed order is active.
+                  </p>
+                ) : isAwaitingPayment ? (
+                  <>
+                    <p className="mt-1 text-xs text-[#92400E]">
+                      Thank you, {order.customerName}. Your order is{" "}
+                      <strong>NOT confirmed yet</strong> — it will be{" "}
+                      <strong>CONFIRMED</strong> once your Razorpay payment is verified.
+                    </p>
+                    {latestPayment?.gatewayPaymentId && (
+                      <p className="mt-1 font-mono text-xs font-semibold text-[#78350F]">
+                        Submitted Payment Reference: {latestPayment.gatewayPaymentId}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1 text-xs text-[#047857]">
+                      Thank you, {order.customerName}. Your CNC tooling order is{" "}
+                      <strong>{order.fulfillmentStatus}</strong>.
+                    </p>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#065F46]">
+                      <Clock className="h-3.5 w-3.5" />
+                      Expected delivery timeline: 3–8 business days (AWB tracking
+                      generated within 1–2 business days).
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -72,7 +155,9 @@ export async function OrderConfirmationView({
                   href={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
                 >
                   <FileText className="h-4 w-4" />
-                  Download / Print GST Invoice
+                  {isAwaitingPayment || isPaymentFailed
+                    ? "View Proforma Summary"
+                    : "Download / Print GST Invoice"}
                 </Link>
               </Button>
               <Button size="sm" variant="outline" asChild>
@@ -87,6 +172,21 @@ export async function OrderConfirmationView({
           </div>
         </div>
 
+        {order.paymentStatus !== "PAID" &&
+          order.paymentStatus !== "REFUNDED" &&
+          order.fulfillmentStatus !== "CANCELLED" &&
+          order.paymentMethod === "RAZORPAY_LINK" && (
+            <RazorpayLinkPaymentPanel
+              orderNumber={order.orderNumber}
+              totalAmount={order.totalAmount}
+              paymentLink={siteContent.razorpayPaymentLink}
+              paymentMethod={order.paymentMethod}
+              paymentStatus={order.paymentStatus}
+              existingReference={latestPayment?.gatewayPaymentId}
+              isSignedInOwner={isSignedInOwner}
+            />
+          )}
+
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -94,9 +194,19 @@ export async function OrderConfirmationView({
                 Order &amp; Tax Breakdown
               </CardTitle>
               <div className="flex gap-2">
-                <Badge variant="inStock">{order.fulfillmentStatus}</Badge>
+                <Badge
+                  variant={
+                    isPaymentFailed
+                      ? "soldOut"
+                      : isAwaitingPayment
+                        ? "newArrival"
+                        : "inStock"
+                  }
+                >
+                  {order.fulfillmentStatus}
+                </Badge>
                 <Badge variant="outline">
-                  {order.paymentMethod} · {order.paymentStatus}
+                  {paymentMethodLabel} · {order.paymentStatus}
                 </Badge>
               </div>
             </div>

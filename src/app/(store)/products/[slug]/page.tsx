@@ -8,7 +8,7 @@ import { ProductBelowFold } from "@/components/store/product-below-fold";
 import { ProductCard } from "@/components/store/product-card";
 import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
-import { getShippingConfig } from "@/lib/store-settings";
+import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 import { getBaseUrl } from "@/lib/url";
 import type { ProductDocument } from "@/types/catalog";
 
@@ -52,9 +52,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const [relatedProducts, shippingConfig] = await Promise.all([
+  const [relatedProducts, shippingConfig, siteContent] = await Promise.all([
     getRelatedProducts(product.id, product.categoryId, product.category.parentId),
     getShippingConfig(),
+    getSiteContentConfig(),
   ]);
 
   const images = safeJsonParse<string[]>(product.imagesJson, []);
@@ -201,6 +202,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         initialRating={product.rating}
         initialReviewCount={product.reviewCount}
         shippingConfig={shippingConfig}
+        warehouseState={siteContent.warehouseState}
       />
 
       {/* Related Industrial Tools */}

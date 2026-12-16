@@ -34,6 +34,7 @@ import {
 import { ProductCard } from "@/components/store/product-card";
 import { formatINR } from "@/lib/format";
 import { INDIAN_STATES_AND_UTS } from "@/lib/gst";
+import { formatPaymentMethodLabel } from "@/lib/payment-constants";
 import { useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
 import type { ProductCardData } from "@/types/catalog";
@@ -467,21 +468,28 @@ export function AccountDashboardClient({
                   <CardHeader className="border-b border-[#E5E7EB] bg-[#F9FAFB]/70 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="font-mono text-sm font-extrabold text-[#D97706]">
+                        <Link
+                          href={`/orders/${encodeURIComponent(order.orderNumber)}`}
+                          className="font-mono text-sm font-extrabold text-[#D97706] hover:underline"
+                        >
                           {order.orderNumber}
-                        </span>
+                        </Link>
                         <Badge
                           variant={
                             order.fulfillmentStatus === "SHIPPED" ||
                             order.fulfillmentStatus === "DELIVERED"
                               ? "inStock"
-                              : "newArrival"
+                              : order.fulfillmentStatus === "CANCELLED" ||
+                                  order.paymentStatus === "FAILED"
+                                ? "soldOut"
+                                : "newArrival"
                           }
                         >
                           {order.fulfillmentStatus}
                         </Badge>
                         <Badge variant="outline">
-                          {order.paymentMethod} · {order.paymentStatus}
+                          {formatPaymentMethodLabel(order.paymentMethod)} ·{" "}
+                          {order.paymentStatus}
                         </Badge>
                       </div>
 
@@ -506,14 +514,27 @@ export function AccountDashboardClient({
                           <RotateCcw className="h-3.5 w-3.5" />
                           Reorder
                         </Button>
-                        <Button size="sm" asChild>
-                          <Link
-                            href={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                            Download GST Invoice
-                          </Link>
-                        </Button>
+                        {order.fulfillmentStatus === "PENDING_PAYMENT" ||
+                        (order.paymentMethod !== "COD" &&
+                          order.paymentStatus === "PENDING") ? (
+                          <Button size="sm" asChild>
+                            <Link
+                              href={`/orders/${encodeURIComponent(order.orderNumber)}`}
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              Payment Status
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button size="sm" asChild>
+                            <Link
+                              href={`/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              Download GST Invoice
+                            </Link>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </CardHeader>

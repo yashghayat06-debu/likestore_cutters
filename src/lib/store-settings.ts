@@ -5,6 +5,7 @@ import {
   getStoreWarehouseState,
   type ShippingConfig,
 } from "@/lib/gst";
+import { sanitizeRazorpayPaymentLink } from "@/lib/payment-constants";
 
 export interface SiteContentConfig {
   brandName: string;
@@ -18,6 +19,7 @@ export interface SiteContentConfig {
   operatingHours: string;
   announcementText: string;
   announcementCode: string;
+  razorpayPaymentLink: string;
 }
 
 export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
@@ -33,6 +35,9 @@ export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
   operatingHours: "10:00 AM to 07:00 PM Monday to Saturday",
   announcementText: "Get Rs.100 Flat Discount on your First order. Use code:",
   announcementCode: "FIRST100",
+  razorpayPaymentLink: sanitizeRazorpayPaymentLink(
+    process.env.RAZORPAY_PAYMENT_LINK
+  ),
 };
 
 export async function getShippingConfig(): Promise<ShippingConfig> {
@@ -98,6 +103,9 @@ export async function getSiteContentConfig(): Promise<SiteContentConfig> {
       announcementCode:
         parsed.announcementCode?.trim() ||
         DEFAULT_SITE_CONTENT.announcementCode,
+      razorpayPaymentLink: sanitizeRazorpayPaymentLink(
+        parsed.razorpayPaymentLink
+      ),
     };
   } catch {
     return DEFAULT_SITE_CONTENT;

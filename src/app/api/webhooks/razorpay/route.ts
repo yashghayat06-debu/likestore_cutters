@@ -48,16 +48,45 @@ export async function POST(request: Request) {
     if (eventName === "payment.captured") {
       const entity = data.payload?.payment?.entity;
       if (entity?.id && entity?.order_id) {
-        await markRazorpayOrderPaid({
-          razorpayOrderId: entity.order_id,
-          razorpayPaymentId: entity.id,
-          method: entity.method ?? null,
-          rawPayload: data,
-        });
+        const [draftRow, legacyOrder] = await Promise.all([
+          prisma.razorpayCheckoutDraft.findUnique({
+            where: { razorpayOrderId: entity.order_id },
+          }),
+          prisma.order.findUnique({
+            where: { razorpayOrderId: entity.order_id },
+          }),
+        ]);
+        const expectedTotal = draftRow?.totalAmount ?? legacyOrder?.totalAmount;
+        if (
+          expectedTotal !== undefined &&
+          entity.currency === "INR" &&
+          Number(entity.amount) === Math.round(expectedTotal * 100)
+        ) {
+          await markRazorpayOrderPaid({
+            razorpayOrderId: entity.order_id,
+            razorpayPaymentId: entity.id,
+            method: entity.method ?? null,
+            rawPayload: data,
+          });
+        }
       }
     } else if (eventName === "payment.failed") {
       const entity = data.payload?.payment?.entity;
       if (entity?.order_id) {
+        const failureMsg =
+          entity.error_description ?? "Payment failed via webhook";
+
+        await prisma.razorpayCheckoutDraft.updateMany({
+          where: {
+            razorpayOrderId: entity.order_id,
+            status: { not: "COMPLETED" },
+          },
+          data: {
+            status: "FAILED",
+            failureReason: failureMsg,
+          },
+        });
+
         const order = await prisma.order.findUnique({
           where: { razorpayOrderId: entity.order_id },
         });
@@ -65,15 +94,17 @@ export async function POST(request: Request) {
           await prisma.$transaction([
             prisma.order.update({
               where: { id: order.id },
-              data: { paymentStatus: "FAILED" },
+              data: {
+                paymentStatus: "FAILED",
+                fulfillmentStatus: "CANCELLED",
+              },
             }),
             prisma.paymentTransaction.updateMany({
               where: { orderId: order.id, gatewayOrderId: entity.order_id },
               data: {
                 status: "FAILED",
                 gatewayPaymentId: entity.id ?? undefined,
-                failureReason:
-                  entity.error_description ?? "Payment failed via webhook",
+                failureReason: failureMsg,
                 rawPayloadJson: rawBody,
               },
             }),

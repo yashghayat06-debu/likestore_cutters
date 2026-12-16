@@ -3,7 +3,6 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import {
-  generateNextOrderNumber,
   OrderServiceError,
   validateAndBuildOrderDraft,
 } from "@/lib/order-service";
@@ -71,18 +70,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Allocate sequential order number, initialize gateway order outside SQLite write lock, then persist
-    const nextOrderNumber = await generateNextOrderNumber(prisma);
+    const receiptRef = `lsc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     let rzpOrder: { id: string; amount: string | number; currency: string };
     try {
       rzpOrder = await client.orders.create({
         amount: amountPaise,
         currency: "INR",
-        receipt: nextOrderNumber.replace("#", ""),
+        receipt: receiptRef,
         notes: {
-          orderNumber: nextOrderNumber,
           customerEmail: draft.customerEmail,
+          customerPhone: draft.customerPhone,
         },
       });
     } catch (gatewayErr) {
@@ -102,50 +100,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const createdOrder = await prisma.order.create({
+    // Store checkout draft only; the actual Order is created & confirmed only after Razorpay payment succeeds.
+    await prisma.razorpayCheckoutDraft.create({
       data: {
-        orderNumber: nextOrderNumber,
-        userId: session?.userId ?? null,
-        customerName: draft.customerName,
-        customerEmail: draft.customerEmail,
-        customerPhone: draft.customerPhone,
-        shippingAddressJson: draft.shippingAddressJson,
-        companyName: draft.companyName,
-        gstin: draft.gstin,
-        subtotal: draft.gstSummary.subtotal,
-        discountAmount: draft.gstSummary.discountAmount,
-        shippingFee: draft.gstSummary.shippingFee,
-        cgstAmount: draft.gstSummary.cgstAmount,
-        sgstAmount: draft.gstSummary.sgstAmount,
-        igstAmount: draft.gstSummary.igstAmount,
-        totalAmount: draft.gstSummary.grandTotal,
-        paymentMethod: "RAZORPAY",
-        paymentStatus: "PENDING",
-        fulfillmentStatus: "CONFIRMED",
         razorpayOrderId: rzpOrder.id,
-        couponCode: draft.couponCode,
-        items: {
-          create: draft.lineSnapshots.map((item) => ({
-            productId: item.productId,
-            variantId: item.variantId,
-            titleSnapshot: item.titleSnapshot,
-            variantSnapshot: item.variantSnapshot,
-            skuSnapshot: item.skuSnapshot,
-            hsnSnapshot: item.hsnSnapshot,
-            unitPrice: item.unitPrice,
-            quantity: item.quantity,
-            lineTotal: item.lineTotal,
-          })),
-        },
-        payments: {
-          create: {
-            provider: "RAZORPAY",
-            gatewayOrderId: rzpOrder.id,
-            amount: draft.gstSummary.grandTotal,
-            currency: "INR",
-            status: "CREATED",
-          },
-        },
+        userId: session?.userId ?? null,
+        customerEmail: draft.customerEmail,
+        totalAmount: draft.gstSummary.grandTotal,
+        draftJson: JSON.stringify(draft),
+        status: "CREATED",
       },
     });
 
@@ -153,7 +116,6 @@ export async function POST(request: Request) {
       configured: true,
       mode: config.mode,
       keyId: config.keyId,
-      orderNumber: createdOrder.orderNumber,
       razorpayOrderId: rzpOrder.id,
       amountPaise: Number(rzpOrder.amount),
       currency: rzpOrder.currency,

@@ -164,3 +164,37 @@ export async function sendOrderConfirmationEmail(params: {
     </div>`,
   });
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export async function sendOrderPaymentPendingEmail(params: {
+  to: string;
+  customerName: string;
+  orderNumber: string;
+  totalFormatted: string;
+  paymentReference: string;
+  orderUrl: string;
+}): Promise<EmailSendResult> {
+  const safeName = escapeHtml(params.customerName);
+  const safeOrderNo = escapeHtml(params.orderNumber);
+  const safeRef = escapeHtml(params.paymentReference);
+  return sendTransactionalEmail({
+    to: params.to,
+    subject: `Payment Verification Pending ${params.orderNumber} — Likestore Cutters`,
+    text: `Hello ${params.customerName},\n\nWe received your order request ${params.orderNumber} (${params.totalFormatted}) with payment reference ${params.paymentReference}.\n\nYour order is currently PENDING PAYMENT VERIFICATION and will be confirmed once our billing team verifies the Razorpay.me receipt.\n\nCheck status: ${params.orderUrl}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
+      <h2 style="margin:0 0 12px;color:#92400E;">Payment Verification Pending: ${safeOrderNo}</h2>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${safeName}, we received your order request with payment reference <strong>${safeRef}</strong>.</p>
+      <p style="font-size:14px;color:#111827;"><strong>Order Total:</strong> ${escapeHtml(params.totalFormatted)}<br/><strong>Status:</strong> Awaiting Payment Verification (Not Confirmed Yet)</p>
+      <p style="color:#4b5563;font-size:13px;line-height:1.5;">Your order will be confirmed as soon as our billing team verifies receipt of your Razorpay.me payment.</p>
+      <p style="margin:24px 0;"><a href="${params.orderUrl}" style="background:#0F2942;color:#FFFFFF;font-weight:700;padding:12px 20px;border-radius:6px;text-decoration:none;">View Order Status</a></p>
+    </div>`,
+  });
+}

@@ -41,6 +41,7 @@ export default async function StoreLayout({
         email={siteContent.email}
         whatsappNumber={siteContent.whatsappNumber}
         operatingHours={siteContent.operatingHours}
+        paymentLink={siteContent.razorpayPaymentLink}
       />
       <WhatsAppWidget whatsappNumber={siteContent.whatsappNumber} />
       <MobileBottomNav
