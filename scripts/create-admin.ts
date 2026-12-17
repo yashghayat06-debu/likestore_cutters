@@ -1,7 +1,15 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
+const adminDatabaseUrl =
+  process.env.DATABASE_URL?.trim() ||
+  process.env.POSTGRES_URL_NON_POOLING?.trim() ||
+  process.env.POSTGRES_URL?.trim() ||
+  process.env.POSTGRES_PRISMA_URL?.trim();
+
+const prisma = new PrismaClient(
+  adminDatabaseUrl ? { datasources: { db: { url: adminDatabaseUrl } } } : undefined
+);
 
 async function main() {
   const email = (process.env.ADMIN_BOOTSTRAP_EMAIL ?? "").trim().toLowerCase();

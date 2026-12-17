@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 
 const rootDir = process.cwd();
 const sqliteSchemaPath = path.join(rootDir, "prisma", "schema.prisma");
@@ -20,6 +21,7 @@ const generatedClientIndexPath = path.join(
   "index.js"
 );
 const prismaCliPath = path.join(rootDir, "node_modules", "prisma", "build", "index.js");
+const tsxCliPath = path.join(rootDir, "node_modules", "tsx", "dist", "cli.mjs");
 
 function readDatabaseUrlFromEnvFile() {
   const envPath = path.join(rootDir, ".env");
@@ -43,6 +45,31 @@ function readDatabaseUrlFromEnvFile() {
   return "";
 }
 
+function isPostgresConnectionString(value) {
+  const lower = (value ?? "").trim().toLowerCase();
+  return lower.startsWith("postgres://") || lower.startsWith("postgresql://");
+}
+
+function collectPostgresCandidates() {
+  const rawList = [
+    process.env.POSTGRES_URL_NON_POOLING,
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    readDatabaseUrlFromEnvFile(),
+  ];
+  const seen = new Set();
+  const candidates = [];
+  for (const raw of rawList) {
+    const trimmed = raw?.trim();
+    if (!trimmed || !isPostgresConnectionString(trimmed)) continue;
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    candidates.push(trimmed);
+  }
+  return candidates;
+}
+
 function buildPostgresSchema(sqliteSchema) {
   let replaced = sqliteSchema.replace(
     /(datasource\s+db\s*\{[\s\S]*?provider\s*=\s*")sqlite(")/,
@@ -62,7 +89,50 @@ function buildPostgresSchema(sqliteSchema) {
   return replaced;
 }
 
-function main() {
+async function seedIfEmpty(databaseUrl) {
+  if (!fs.existsSync(tsxCliPath)) {
+    console.warn("[prepare-prisma] tsx CLI not found; skipping automatic seed check.");
+    return;
+  }
+
+  const require = createRequire(import.meta.url);
+  const { PrismaClient } = require("@prisma/client");
+  const prisma = new PrismaClient({
+    datasources: { db: { url: databaseUrl } },
+  });
+
+  try {
+    const categoryCount = await prisma.category.count();
+    if (categoryCount > 0) {
+      console.log(
+        `[prepare-prisma] PostgreSQL catalog already populated (${categoryCount} categories); skipping seed.`
+      );
+      return;
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+
+  console.log("[prepare-prisma] Empty PostgreSQL database detected; running initial prisma/seed.ts...");
+  const seedResult = spawnSync(
+    process.execPath,
+    [tsxCliPath, path.join(rootDir, "prisma", "seed.ts")],
+    {
+      cwd: rootDir,
+      stdio: "inherit",
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+      timeout: 60000,
+    }
+  );
+
+  if (seedResult.status !== 0) {
+    console.warn(
+      "[prepare-prisma] Automatic initial seed did not complete. You can run `npm run db:seed` against your PostgreSQL URL."
+    );
+  }
+}
+
+async function main() {
   if (!fs.existsSync(sqliteSchemaPath)) {
     throw new Error(`Missing Prisma schema at ${sqliteSchemaPath}`);
   }
@@ -83,18 +153,14 @@ function main() {
   const forceGenerate = args.has("--force");
   const pushOnVercel = args.has("--push-on-vercel");
 
-  const resolvedDatabaseUrl = (
-    process.env.DATABASE_URL?.trim() || readDatabaseUrlFromEnvFile()
-  ).toLowerCase();
-  const isPostgresUrl =
-    resolvedDatabaseUrl.startsWith("postgres://") ||
-    resolvedDatabaseUrl.startsWith("postgresql://");
+  const postgresCandidates = collectPostgresCandidates();
+  const isPostgresUrl = postgresCandidates.length > 0;
   const isVercel =
     process.env.VERCEL === "1" || process.env.VERCEL === "true";
 
   if (isVercel && !isPostgresUrl && !forceSqlite) {
     console.warn(
-      "[prepare-prisma] WARNING: VERCEL deployment detected without a postgresql:// DATABASE_URL. Configure a PostgreSQL DATABASE_URL (Neon, Supabase, or Vercel Postgres) and AUTH_SECRET in Vercel Project Environment Variables before deploying live traffic."
+      "[prepare-prisma] WARNING: VERCEL deployment detected without a postgresql:// DATABASE_URL or POSTGRES_* URL. Configure PostgreSQL and AUTH_SECRET in Vercel Project Environment Variables before deploying live traffic."
     );
   }
 
@@ -156,29 +222,41 @@ function main() {
     console.log(
       "[prepare-prisma] Syncing PostgreSQL schema for Vercel deployment (prisma db push --skip-generate)..."
     );
-    const pushResult = spawnSync(
-      process.execPath,
-      [
-        prismaCliPath,
-        "db",
-        "push",
-        "--schema",
-        postgresSchemaPath,
-        "--skip-generate",
-      ],
-      {
-        cwd: rootDir,
-        stdio: "inherit",
-        env: process.env,
-        timeout: 30000,
+    let workingPushUrl = null;
+    for (const candidateUrl of postgresCandidates) {
+      const pushResult = spawnSync(
+        process.execPath,
+        [
+          prismaCliPath,
+          "db",
+          "push",
+          "--schema",
+          postgresSchemaPath,
+          "--skip-generate",
+        ],
+        {
+          cwd: rootDir,
+          stdio: "inherit",
+          env: { ...process.env, DATABASE_URL: candidateUrl },
+          timeout: 30000,
+        }
+      );
+      if (pushResult.status === 0) {
+        workingPushUrl = candidateUrl;
+        break;
       }
-    );
-    if (pushResult.status !== 0) {
+    }
+
+    if (!workingPushUrl) {
       console.warn(
         "[prepare-prisma] Automatic prisma db push did not complete during build. Ensure your PostgreSQL schema is pushed with `npm run db:push:pg` using your direct PostgreSQL URL."
       );
+    } else {
+      await seedIfEmpty(workingPushUrl).catch((err) => {
+        console.warn("[prepare-prisma] Auto-seed check skipped:", err?.message ?? err);
+      });
     }
   }
 }
 
-main();
+await main();
