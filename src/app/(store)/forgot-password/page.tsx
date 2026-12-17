@@ -5,7 +5,7 @@ import { buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Forgot Password",
   description:
-    "Request a secure password reset link for your Likestore Cutters customer account.",
+    "Request a secure password reset link for your Likedesign Cutters customer account.",
   canonicalPath: "/forgot-password",
   noIndex: true,
   follow: false,

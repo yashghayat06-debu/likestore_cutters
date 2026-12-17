@@ -23,12 +23,12 @@ export interface SiteContentConfig {
 }
 
 export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
-  brandName: "Likestore Cutters",
-  legalCompanyName: "Likestore Cutters Industrial Tooling Pvt. Ltd.",
+  brandName: "Likedesign Cutters",
+  legalCompanyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
   sellerGstin: "07AABCL1234K1Z8",
   warehouseState: getStoreWarehouseState(),
   address:
-    "Plot 44, Okhla Industrial Estate Phase III & Chawri Bazar, New Delhi - 110020",
+    "B-410, 4th Floor, Jasmin Spring Garden, Phase II, Gat No. 191, Borhadewadi, Moshi, Alandi, Pune, Maharashtra - 412105",
   phone: "+91-9611025054",
   email: "Thelikedesign@gmail.com",
   whatsappNumber: "919611025054",

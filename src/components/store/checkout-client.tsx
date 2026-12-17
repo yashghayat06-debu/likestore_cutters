@@ -154,7 +154,7 @@ export function CheckoutClient({
   razorpayStatus = { isConfigured: false, mode: "unconfigured" },
   paymentLink = OWNER_RAZORPAY_PAYMENT_LINK,
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
-  warehouseState = "Delhi",
+  warehouseState = "Maharashtra",
 }: CheckoutClientProps) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -190,7 +190,9 @@ export function CheckoutClient({
   const [line1, setLine1] = useState(defaultAddr?.line1 ?? "");
   const [line2, setLine2] = useState(defaultAddr?.line2 ?? "");
   const [city, setCity] = useState(defaultAddr?.city ?? "");
-  const [stateName, setStateName] = useState(defaultAddr?.state ?? "Delhi");
+  const [stateName, setStateName] = useState(
+    defaultAddr?.state ?? warehouseState
+  );
   const [pincode, setPincode] = useState(defaultAddr?.pincode ?? "");
 
   const [claimGstCredit, setClaimGstCredit] = useState(
@@ -570,7 +572,7 @@ export function CheckoutClient({
             ? rzpData.amountPaise
             : Math.round(summary.grandTotal * 100),
         currency: rzpData.currency ?? "INR",
-        name: "Likestore Cutters",
+        name: "Likedesign Cutters",
         description: `CNC Tooling Order (${items.reduce((s, i) => s + i.quantity, 0)} items)`,
         order_id: createdRzpOrderId,
         prefill: {
@@ -813,7 +815,7 @@ export function CheckoutClient({
                     required
                     value={line1}
                     onChange={(e) => setLine1(e.target.value)}
-                    placeholder="Plot 44, Okhla Industrial Estate Phase III"
+                    placeholder="Plot 14, MIDC Industrial Area, Chakan"
                   />
                 </div>
 
@@ -835,7 +837,7 @@ export function CheckoutClient({
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="New Delhi"
+                      placeholder="Pune"
                     />
                   </div>
 
@@ -865,7 +867,7 @@ export function CheckoutClient({
                       onChange={(e) =>
                         setPincode(e.target.value.replace(/\D/g, ""))
                       }
-                      placeholder="110020"
+                      placeholder="412105"
                       className="font-mono"
                     />
                   </div>

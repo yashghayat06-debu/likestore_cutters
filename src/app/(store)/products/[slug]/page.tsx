@@ -33,7 +33,7 @@ export async function generateMetadata({
     return buildSeoMetadata({
       title: "Product Not Found",
       description:
-        "The requested CNC cutting tool or SKU is currently unavailable on Likestore Cutters.",
+        "The requested CNC cutting tool or SKU is currently unavailable on Likedesign Cutters.",
       noIndex: true,
       follow: true,
     });

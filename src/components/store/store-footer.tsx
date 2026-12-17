@@ -38,7 +38,7 @@ const PAYMENT_METHODS = [
 ];
 
 export function StoreFooter({
-  address = "Plot 44, Okhla Industrial Estate Phase III & Chawri Bazar, New Delhi - 110020",
+  address = "B-410, 4th Floor, Jasmin Spring Garden, Phase II, Gat No. 191, Borhadewadi, Moshi, Alandi, Pune, Maharashtra - 412105",
   phone = "+91-9611025054",
   email = "Thelikedesign@gmail.com",
   whatsappNumber = "919611025054",
@@ -85,7 +85,7 @@ export function StoreFooter({
             </div>
             <div>
               <p className="text-sm font-black tracking-tight text-white">
-                LIKESTORE <span className="text-[#FFD400]">CUTTERS</span>
+                LIKEDESIGN <span className="text-[#FFD400]">CUTTERS</span>
               </p>
               <p className="text-xs text-zinc-400">
                 Direct B2B &amp; B2C CNC Tooling Partner across India
@@ -100,7 +100,7 @@ export function StoreFooter({
             </div>
             <a
               href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                "Hello Likestore Cutters Support, I need help with CNC tooling."
+                "Hello Likedesign Cutters Support, I need help with CNC tooling."
               )}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -122,7 +122,7 @@ export function StoreFooter({
               Registered Office &amp; Hub
             </h4>
             <p className="text-xs leading-relaxed text-zinc-400">
-              Likestore Cutters Industrial Tooling Pvt. Ltd. supplies genuine
+              Likedesign Cutters Industrial Tooling Pvt. Ltd. supplies genuine
               ISO carbide inserts, DIN6499B ER collets, BT-40 holders, and
               calibrated metrology across 28 states &amp; 8 UTs.
             </p>
@@ -196,7 +196,7 @@ export function StoreFooter({
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/about-us" className="hover:text-[#FFD400]">
-                  About Likestore Cutters
+                  About Likedesign Cutters
                 </Link>
               </li>
               <li>
@@ -312,7 +312,7 @@ export function StoreFooter({
 
           <div className="flex flex-col items-center justify-between gap-2 text-[11px] text-zinc-400 sm:flex-row">
             <p>
-              © {new Date().getFullYear()} Likestore Cutters Industrial Tooling
+              © {new Date().getFullYear()} Likedesign Cutters Industrial Tooling
               Pvt. Ltd. All rights reserved.
             </p>
             <p>18% GST Tax Invoices · Genuine Industrial Supply</p>

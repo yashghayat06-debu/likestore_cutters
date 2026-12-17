@@ -6,7 +6,7 @@ import { buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Page Not Found",
   description:
-    "The requested tooling page or SKU could not be found on Likestore Cutters. Browse our complete CNC tooling catalog or search by ISO code.",
+    "The requested tooling page or SKU could not be found on Likedesign Cutters. Browse our complete CNC tooling catalog or search by ISO code.",
   noIndex: true,
   follow: true,
 });

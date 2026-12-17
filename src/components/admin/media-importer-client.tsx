@@ -543,7 +543,7 @@ export function MediaImporterClient({
                           updateDraft(draft.localId, {
                             brandId: val,
                             vendorTag: found
-                              ? `${found.name} | Likestore Cutters`
+                              ? `${found.name} | Likedesign Cutters`
                               : draft.vendorTag,
                           });
                         }}

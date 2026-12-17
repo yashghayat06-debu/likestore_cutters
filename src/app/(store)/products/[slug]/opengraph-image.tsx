@@ -3,7 +3,7 @@ import {
   renderProductOgResponse,
 } from "@/components/seo/og-card";
 
-export const alt = "Likestore Cutters Industrial CNC Tool";
+export const alt = "Likedesign Cutters Industrial CNC Tool";
 export const size = OG_IMAGE_SIZE;
 export const contentType = "image/png";
 

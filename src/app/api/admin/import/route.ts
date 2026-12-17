@@ -152,7 +152,7 @@ export async function POST(request: Request) {
               slug: productSlug,
               skuPrefix,
               description: `${row.title} supplied by ${brand.name} under HSN ${row.hsn_code}. Suitable for CNC machining centers with full ${row.gst_rate}% GST invoice support.`,
-              vendorTag: `${brand.name} | Likestore Cutters`,
+              vendorTag: `${brand.name} | Likedesign Cutters`,
               hsnCode: row.hsn_code,
               gstRate: row.gst_rate,
               brandId: brand.id,

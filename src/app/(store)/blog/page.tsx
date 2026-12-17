@@ -30,7 +30,7 @@ export default function BlogIndexPage() {
   const blogJsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: "Likestore Cutters Knowledge Hub",
+    name: "Likedesign Cutters Knowledge Hub",
     url: toAbsoluteUrl("/blog"),
     blogPost: BLOG_ARTICLES.map((article) => ({
       "@type": "BlogPosting",
@@ -48,7 +48,7 @@ export default function BlogIndexPage() {
       <div className="rounded-xl border border-[#E5E7EB] bg-[#FAF6E8] p-6 sm:p-8">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD400] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#111827]">
           <BookOpen className="h-3.5 w-3.5" />
-          Likestore Cutters Knowledge Hub
+          Likedesign Cutters Knowledge Hub
         </p>
         <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
           CNC Machining, Carbide Tooling &amp; Metrology Guides

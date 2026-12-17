@@ -14,7 +14,7 @@ const prisma = new PrismaClient(
 async function main() {
   const email = (process.env.ADMIN_BOOTSTRAP_EMAIL ?? "").trim().toLowerCase();
   const password = (process.env.ADMIN_BOOTSTRAP_PASSWORD ?? "").trim();
-  const name = (process.env.ADMIN_BOOTSTRAP_NAME ?? "Likestore Admin").trim();
+  const name = (process.env.ADMIN_BOOTSTRAP_NAME ?? "Likedesign Admin").trim();
   const phone = (process.env.ADMIN_BOOTSTRAP_PHONE ?? "9811000001").replace(/\D/g, "").slice(-10);
 
   if (!email || !password || password.length < 10) {
@@ -33,7 +33,7 @@ async function main() {
       phone,
       passwordHash,
       role: "ADMIN",
-      companyName: "Likestore Cutters Industrial Tooling Pvt. Ltd.",
+      companyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
       emailVerifiedAt: new Date(),
       isActive: true,
     },
@@ -43,7 +43,7 @@ async function main() {
       phone,
       passwordHash,
       role: "ADMIN",
-      companyName: "Likestore Cutters Industrial Tooling Pvt. Ltd.",
+      companyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
       emailVerifiedAt: new Date(),
       isActive: true,
     },

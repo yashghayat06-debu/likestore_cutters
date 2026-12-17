@@ -6,10 +6,10 @@ import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Track Your Order & AWB Shipment Status",
   description:
-    "Track your Likestore Cutters CNC tooling shipment in real time using your Order ID (#LSC1001) or BlueDart / Delhivery / DTDC AWB tracking number.",
+    "Track your Likedesign Cutters CNC tooling shipment in real time using your Order ID (#LSC1001) or BlueDart / Delhivery / DTDC AWB tracking number.",
   canonicalPath: "/track-order",
   keywords: [
-    "track Likestore Cutters order",
+    "track Likedesign Cutters order",
     "AWB shipment tracking",
     "CNC tool dispatch status",
   ],

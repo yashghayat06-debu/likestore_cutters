@@ -17,7 +17,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-export function ContactUsClient() {
+interface ContactUsClientProps {
+  legalCompanyName?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  whatsappNumber?: string;
+  operatingHours?: string;
+}
+
+export function ContactUsClient({
+  legalCompanyName = "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
+  address = "B-410, 4th Floor, Jasmin Spring Garden, Phase II, Gat No. 191, Borhadewadi, Moshi, Alandi, Pune, Maharashtra - 412105",
+  phone = "+91-9611025054",
+  email = "Thelikedesign@gmail.com",
+  whatsappNumber = "919611025054",
+  operatingHours = "Monday – Saturday: 10:00 AM to 7:00 PM IST",
+}: ContactUsClientProps) {
+  const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -78,7 +95,7 @@ export function ContactUsClient() {
           <Card className="lg:col-span-5">
             <CardHeader className="border-b border-[#E5E7EB]">
               <h1 className="text-xl font-extrabold leading-snug tracking-tight text-[#111827]">
-                Contact Likestore Cutters Support
+                Contact Likedesign Cutters Support
               </h1>
             </CardHeader>
             <CardContent className="space-y-5 pt-5 text-xs sm:text-sm text-[#374151]">
@@ -89,9 +106,7 @@ export function ContactUsClient() {
                     Registered Office &amp; Dispatch Warehouse
                   </p>
                   <p className="text-xs leading-relaxed text-[#4B5563]">
-                    Likestore Cutters Industrial Tooling Pvt. Ltd., Plot 44,
-                    Okhla Industrial Estate Phase III &amp; Chawri Bazar, New
-                    Delhi - 110020
+                    {legalCompanyName}, {address}
                   </p>
                 </div>
               </div>
@@ -101,10 +116,10 @@ export function ContactUsClient() {
                 <div>
                   <p className="font-bold text-[#111827]">Support &amp; Sales Email</p>
                   <a
-                    href="mailto:Thelikedesign@gmail.com"
+                    href={`mailto:${email}`}
                     className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
-                    Thelikedesign@gmail.com
+                    {email}
                   </a>
                 </div>
               </div>
@@ -114,10 +129,10 @@ export function ContactUsClient() {
                 <div>
                   <p className="font-bold text-[#111827]">Tooling Helpline</p>
                   <a
-                    href="tel:+919611025054"
+                    href={telHref}
                     className="text-xs font-semibold text-[#111827] hover:text-[#D97706] hover:underline"
                   >
-                    +91-9611025054
+                    {phone}
                   </a>
                 </div>
               </div>
@@ -126,9 +141,7 @@ export function ContactUsClient() {
                 <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
                 <div>
                   <p className="font-bold text-[#111827]">Business Hours</p>
-                  <p className="text-xs text-[#4B5563]">
-                    Monday – Saturday: 10:00 AM to 7:00 PM IST
-                  </p>
+                  <p className="text-xs text-[#4B5563]">{operatingHours}</p>
                 </div>
               </div>
 
@@ -146,9 +159,9 @@ export function ContactUsClient() {
 
               <div className="flex flex-col gap-2 pt-1">
                 <Button asChild>
-                  <a href="tel:+919611025054">
+                  <a href={telHref}>
                     <PhoneCall className="h-4 w-4" />
-                    Direct Call (+91-9611025054)
+                    Direct Call ({phone})
                   </a>
                 </Button>
                 <Button
@@ -156,7 +169,7 @@ export function ContactUsClient() {
                   asChild
                 >
                   <a
-                    href="https://wa.me/919611025054?text=Hello%20Likestore%20Cutters%20Support%2C%20I%20need%20help%20with%20CNC%20tooling."
+                    href={`https://wa.me/${whatsappNumber}?text=Hello%20Likedesign%20Cutters%20Support%2C%20I%20need%20help%20with%20CNC%20tooling.`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

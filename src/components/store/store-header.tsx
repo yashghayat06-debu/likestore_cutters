@@ -191,7 +191,7 @@ export function StoreHeader({
               </div>
               <div className="flex min-w-0 flex-col">
                 <span className="text-[13px] sm:text-xl font-black tracking-tight text-[#111827] leading-none whitespace-nowrap">
-                  LIKESTORE <span className="text-[#D97706]">CUTTERS</span>
+                  LIKEDESIGN <span className="text-[#D97706]">CUTTERS</span>
                 </span>
                 <span className="truncate text-[8.5px] font-semibold uppercase tracking-wider text-[#6B7280] sm:text-[10px] sm:tracking-widest">
                   {scrolled

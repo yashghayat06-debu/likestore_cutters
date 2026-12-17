@@ -25,7 +25,7 @@ export async function generateMetadata({
       ? `Search "${parsedQuery.q}" — Industrial CNC Tooling`
       : "Search Industrial Tooling & SKU Codes",
     description:
-      "Search Likestore Cutters by SKU number, ISO insert code (11IR, 16ER, CNMG), DIN6499B ER collets, BT40 holders, HSN code, or brand.",
+      "Search Likedesign Cutters by SKU number, ISO insert code (11IR, 16ER, CNMG), DIN6499B ER collets, BT40 holders, HSN code, or brand.",
     canonicalPath: "/search",
     noIndex: true,
     follow: true,

@@ -397,7 +397,7 @@ function TrackOrderContent() {
                 <div className="rounded-md border border-[#EF4444]/40 bg-[#FEE2E2] p-4 text-xs font-semibold text-[#991B1B]">
                   {order.paymentStatus === "FAILED"
                     ? "Payment failed or was not completed. This order is not confirmed."
-                    : "This order has been cancelled. Contact our Delhi desk if you need assistance."}
+                    : "This order has been cancelled. Contact our Pune support desk if you need assistance."}
                 </div>
               ) : order.fulfillmentStatus === "PENDING_PAYMENT" ||
                 (order.paymentMethod !== "COD" &&
@@ -577,7 +577,7 @@ function TrackOrderContent() {
                     Delayed or need courier assistance for {order.orderNumber}?
                   </p>
                   <p className="text-[#4B5563]">
-                    Reach our Delhi dispatch team directly with your Order ID.
+                    Reach our Pune dispatch team directly with your Order ID.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -594,7 +594,7 @@ function TrackOrderContent() {
                   >
                     <a
                       href={`https://wa.me/919611025054?text=${encodeURIComponent(
-                        `Hello Likestore Cutters Support, please share dispatch update for order ${order.orderNumber}`
+                        `Hello Likedesign Cutters Support, please share dispatch update for order ${order.orderNumber}`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"

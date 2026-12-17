@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildSeoMetadata({
   title: "My Account & Order History",
   description:
-    "Manage your saved shipping addresses, B2B GSTIN profile, tooling wishlist, and past order invoices on Likestore Cutters.",
+    "Manage your saved shipping addresses, B2B GSTIN profile, tooling wishlist, and past order invoices on Likedesign Cutters.",
   canonicalPath: "/account",
   noIndex: true,
   follow: false,
@@ -113,7 +113,7 @@ export default async function AccountPage() {
         lineTotal: item.lineTotal,
         productSlug: item.product?.slug ?? null,
         imageUrl: imgs[0] ?? DEFAULT_PRODUCT_IMAGE,
-        vendorTag: item.product?.vendorTag ?? "Likestore Cutters",
+        vendorTag: item.product?.vendorTag ?? "Likedesign Cutters",
         gstRate: item.product?.gstRate ?? 18,
         optionName: item.variant?.optionName ?? "Option",
         mrp: item.variant?.mrp ?? item.unitPrice,

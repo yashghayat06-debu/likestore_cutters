@@ -286,7 +286,7 @@ export function LiveSearch({ initialQuery = "" }: LiveSearchProps) {
           <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#FAF6E8] px-3.5 py-2 text-[11px] font-semibold text-[#111827]">
             <span className="truncate">
               {isLoading
-                ? "Searching Likestore Cutters catalog..."
+                ? "Searching Likedesign Cutters catalog..."
                 : `${results.length} matching SKU / tool results`}
             </span>
             <Link

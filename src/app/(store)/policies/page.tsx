@@ -8,10 +8,10 @@ import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Legal, GST, Return & Shipping Policies",
   description:
-    "Read Likestore Cutters privacy policy, 7-day defective replacement & refund policy, terms & conditions of sale, and Pan-India tiered shipping rates.",
+    "Read Likedesign Cutters privacy policy, 7-day defective replacement & refund policy, terms & conditions of sale, and Pan-India tiered shipping rates.",
   canonicalPath: "/policies",
   keywords: [
-    "Likestore Cutters policies",
+    "Likedesign Cutters policies",
     "GST tax invoice terms",
     "7-day defective replacement",
   ],
@@ -30,7 +30,7 @@ export default function PoliciesPage() {
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">
             <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
-              Likestore Cutters Legal, GST &amp; Return Policies
+              Likedesign Cutters Legal, GST &amp; Return Policies
             </h1>
             <p className="text-xs text-[#4B5563]">
               Transparent procurement terms, privacy compliance, and defective
@@ -83,7 +83,7 @@ export default function PoliciesPage() {
                 </h2>
                 <p className="mt-1 text-xs text-[#6B7280]">
                   GST Tax Invoice rules, B2B bulk pricing terms, tooling usage
-                  safety, and New Delhi jurisdiction.
+                  safety, and Pune, Maharashtra jurisdiction.
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#111827]">
                   Read full terms <ArrowRight className="h-3 w-3" />

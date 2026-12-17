@@ -169,7 +169,7 @@ export async function POST(request: Request) {
             slug: uniqueSlug,
             skuPrefix: item.skuPrefix,
             description: item.description,
-            vendorTag: item.vendorTag ?? `${brand.name} | Likestore Cutters`,
+            vendorTag: item.vendorTag ?? `${brand.name} | Likedesign Cutters`,
             hsnCode: item.hsnCode,
             gstRate: item.gstRate,
             brandId: item.brandId,

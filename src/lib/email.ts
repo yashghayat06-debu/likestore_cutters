@@ -13,7 +13,7 @@ export function getEmailProviderStatus(): {
   from: string;
 } {
   const from =
-    process.env.EMAIL_FROM?.trim() || "Likestore Cutters <no-reply@likestorecutters.in>";
+    process.env.EMAIL_FROM?.trim() || "Likedesign Cutters <no-reply@likestorecutters.in>";
   if (process.env.RESEND_API_KEY?.trim()) {
     return { configured: true, provider: "resend", from };
   }
@@ -114,11 +114,11 @@ export async function sendVerificationEmail(
 ): Promise<EmailSendResult> {
   return sendTransactionalEmail({
     to,
-    subject: "Verify your Likestore Cutters email address",
-    text: `Hello ${name},\n\nVerify your Likestore Cutters account email by visiting:\n${verifyUrl}\n\nThis link expires in 24 hours.`,
+    subject: "Verify your Likedesign Cutters email address",
+    text: `Hello ${name},\n\nVerify your Likedesign Cutters account email by visiting:\n${verifyUrl}\n\nThis link expires in 24 hours.`,
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
       <h2 style="margin:0 0 12px;color:#111827;">Verify your email address</h2>
-      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${name}, thank you for registering with <strong>Likestore Cutters</strong>. Confirm your email address below:</p>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${name}, thank you for registering with <strong>Likedesign Cutters</strong>. Confirm your email address below:</p>
       <p style="margin:24px 0;"><a href="${verifyUrl}" style="background:#FFD400;color:#111827;font-weight:700;padding:12px 20px;border-radius:6px;text-decoration:none;">Verify Email Address</a></p>
       <p style="color:#6b7280;font-size:12px;">Or copy this URL: ${verifyUrl}</p>
     </div>`,
@@ -132,11 +132,11 @@ export async function sendPasswordResetEmail(
 ): Promise<EmailSendResult> {
   return sendTransactionalEmail({
     to,
-    subject: "Reset your Likestore Cutters password",
-    text: `Hello ${name},\n\nReset your Likestore Cutters password by visiting:\n${resetUrl}\n\nThis link expires in 30 minutes. If you did not request a reset, ignore this email.`,
+    subject: "Reset your Likedesign Cutters password",
+    text: `Hello ${name},\n\nReset your Likedesign Cutters password by visiting:\n${resetUrl}\n\nThis link expires in 30 minutes. If you did not request a reset, ignore this email.`,
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
       <h2 style="margin:0 0 12px;color:#111827;">Password Reset Request</h2>
-      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${name}, click below to reset your <strong>Likestore Cutters</strong> password. This link expires in 30 minutes.</p>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${name}, click below to reset your <strong>Likedesign Cutters</strong> password. This link expires in 30 minutes.</p>
       <p style="margin:24px 0;"><a href="${resetUrl}" style="background:#111827;color:#FFD400;font-weight:700;padding:12px 20px;border-radius:6px;text-decoration:none;">Reset Password</a></p>
       <p style="color:#6b7280;font-size:12px;">If you did not request this, you can safely ignore this email.</p>
     </div>`,
@@ -154,11 +154,11 @@ export async function sendOrderConfirmationEmail(params: {
 }): Promise<EmailSendResult> {
   return sendTransactionalEmail({
     to: params.to,
-    subject: `Order Confirmed ${params.orderNumber} — Likestore Cutters`,
-    text: `Hello ${params.customerName},\n\nYour Likestore Cutters order ${params.orderNumber} is confirmed.\nTotal: ${params.totalFormatted}\nPayment: ${params.paymentMethod} (${params.paymentStatus})\n\nGST Invoice: ${params.invoiceUrl}`,
+    subject: `Order Confirmed ${params.orderNumber} — Likedesign Cutters`,
+    text: `Hello ${params.customerName},\n\nYour Likedesign Cutters order ${params.orderNumber} is confirmed.\nTotal: ${params.totalFormatted}\nPayment: ${params.paymentMethod} (${params.paymentStatus})\n\nGST Invoice: ${params.invoiceUrl}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
       <h2 style="margin:0 0 12px;color:#111827;">Order Confirmed: ${params.orderNumber}</h2>
-      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${params.customerName}, thank you for ordering industrial CNC tooling from <strong>Likestore Cutters</strong>.</p>
+      <p style="color:#4b5563;font-size:14px;line-height:1.6;">Hello ${params.customerName}, thank you for ordering industrial CNC tooling from <strong>Likedesign Cutters</strong>.</p>
       <p style="font-size:14px;color:#111827;"><strong>Order Total:</strong> ${params.totalFormatted}<br/><strong>Payment:</strong> ${params.paymentMethod} (${params.paymentStatus})</p>
       <p style="margin:24px 0;"><a href="${params.invoiceUrl}" style="background:#FFD400;color:#111827;font-weight:700;padding:12px 20px;border-radius:6px;text-decoration:none;">View Order &amp; GST Invoice</a></p>
     </div>`,
@@ -187,7 +187,7 @@ export async function sendOrderPaymentPendingEmail(params: {
   const safeRef = escapeHtml(params.paymentReference);
   return sendTransactionalEmail({
     to: params.to,
-    subject: `Payment Verification Pending ${params.orderNumber} — Likestore Cutters`,
+    subject: `Payment Verification Pending ${params.orderNumber} — Likedesign Cutters`,
     text: `Hello ${params.customerName},\n\nWe received your order request ${params.orderNumber} (${params.totalFormatted}) with payment reference ${params.paymentReference}.\n\nYour order is currently PENDING PAYMENT VERIFICATION and will be confirmed once our billing team verifies the Razorpay.me receipt.\n\nCheck status: ${params.orderUrl}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
       <h2 style="margin:0 0 12px;color:#92400E;">Payment Verification Pending: ${safeOrderNo}</h2>

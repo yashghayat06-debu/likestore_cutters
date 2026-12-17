@@ -236,7 +236,7 @@ export function ProductsManagerClient({
     setTitle("");
     setSlug("");
     setSkuPrefix("");
-    setVendorTag(defaultBrand ? `${defaultBrand.name} | Likestore Cutters` : "Likestore Cutters");
+    setVendorTag(defaultBrand ? `${defaultBrand.name} | Likedesign Cutters` : "Likedesign Cutters");
     setHsnCode("82090010");
     setGstRate("18");
     setBrandId(defaultBrand?.id ?? "");
@@ -1192,7 +1192,7 @@ export function ProductsManagerClient({
                     setBrandId(val);
                     const b = brands.find((item) => item.id === val);
                     if (b && !editingProductId) {
-                      setVendorTag(`${b.name} | Likestore Cutters`);
+                      setVendorTag(`${b.name} | Likedesign Cutters`);
                     }
                   }}
                 >
@@ -1234,7 +1234,7 @@ export function ProductsManagerClient({
                   required
                   value={vendorTag}
                   onChange={(e) => setVendorTag(e.target.value)}
-                  placeholder="Tabikut | Likestore Cutters"
+                  placeholder="Tabikut | Likedesign Cutters"
                 />
               </div>
 

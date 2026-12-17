@@ -46,7 +46,7 @@ export async function generateMetadata({
 
   return buildSeoMetadata({
     title: `${category.name}${category.parent ? ` — ${category.parent.name}` : ""}`,
-    description: `Browse ${category.name} industrial CNC tools, inserts, and precision accessories at Likestore Cutters with 18% GST tax invoicing.`,
+    description: `Browse ${category.name} industrial CNC tools, inserts, and precision accessories at Likedesign Cutters with 18% GST tax invoicing.`,
     canonicalPath: `/collections/${slug}`,
     noIndex: hasFilters,
     follow: true,

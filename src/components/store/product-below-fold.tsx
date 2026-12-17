@@ -56,7 +56,7 @@ export function ProductBelowFold({
   initialRating,
   initialReviewCount,
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
-  warehouseState = "Delhi",
+  warehouseState = "Maharashtra",
 }: ProductBelowFoldProps) {
   const [activeTab, setActiveTab] = useState<
     "specs" | "description" | "shipping" | "datasheets"
@@ -214,7 +214,7 @@ export function ProductBelowFold({
               <p>{description}</p>
               <p>
                 Supplied with batch traceability by{" "}
-                <strong>Likestore Cutters Industrial Tooling</strong>.
+                <strong>Likedesign Cutters Industrial Tooling</strong>.
                 Recommended for CNC turning centers, VMC machining centers, and
                 production toolrooms across India.
               </p>

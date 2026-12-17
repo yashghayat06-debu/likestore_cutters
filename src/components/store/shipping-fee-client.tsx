@@ -29,7 +29,7 @@ export function ShippingFeeClient() {
           </CardHeader>
           <CardContent className="space-y-6 text-sm text-[#374151]">
             <p>
-              All orders from Likestore Cutters follow deterministic tiered
+              All orders from Likedesign Cutters follow deterministic tiered
               shipping based on your order subtotal:
             </p>
 
@@ -92,7 +92,7 @@ export function ShippingFeeClient() {
                 <MapPin className="mb-2 h-4 w-4 text-[#D97706]" />
                 <p className="font-bold text-[#111827]">28 States &amp; 8 UTs</p>
                 <p className="mt-1 text-[#6B7280]">
-                  Shipped via BlueDart, Delhivery &amp; DTDC from New Delhi.
+                  Shipped via BlueDart, Delhivery &amp; DTDC from Pune, Maharashtra.
                 </p>
               </div>
               <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 text-xs">

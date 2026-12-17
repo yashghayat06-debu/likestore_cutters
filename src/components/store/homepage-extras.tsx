@@ -322,7 +322,7 @@ export function HomeFaqAndDirectory({
         {/* SEO Category Directory matching Jaibros */}
         <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-5 space-y-3">
           <h2 className="text-sm sm:text-base font-black text-[#111827]">
-            Likestore Cutters – A Trusted Online Place for Buying Industrial Tools
+            Likedesign Cutters – A Trusted Online Place for Buying Industrial Tools
           </h2>
           <div className="space-y-2 text-xs text-[#4B5563]">
             {categories.map((cat) => (

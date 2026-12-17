@@ -122,7 +122,7 @@ export function AdminShell({
           className="flex flex-col"
         >
           <span className="text-base font-extrabold tracking-tight text-white">
-            Likestore <span className="text-[#FFD400]">Cutters</span>
+            Likedesign <span className="text-[#FFD400]">Cutters</span>
           </span>
           <span className="text-[10px] font-semibold uppercase tracking-widest text-[#9CA3AF]">
             Admin Command Center
@@ -230,7 +230,7 @@ export function AdminShell({
             </button>
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
-                Likestore Cutters Operations Portal
+                Likedesign Cutters Operations Portal
               </p>
               <p className="text-[11px] text-[#6B7280]">
                 Real-time PostgreSQL-ready catalog, GST billing &amp; dispatch

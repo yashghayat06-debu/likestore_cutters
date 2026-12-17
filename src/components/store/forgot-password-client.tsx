@@ -59,7 +59,7 @@ export function ForgotPasswordClient() {
               Reset Your Password
             </h1>
             <p className="text-xs text-[#6B7280]">
-              Enter your registered Likestore Cutters email address to receive a
+              Enter your registered Likedesign Cutters email address to receive a
               secure reset link (valid for 30 minutes).
             </p>
           </CardHeader>

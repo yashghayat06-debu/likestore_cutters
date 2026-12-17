@@ -279,7 +279,7 @@ function matchBrand(
       return b;
     }
   }
-  return brands[0] ?? { id: "", name: "Likestore Cutters", slug: "likestore-cutters" };
+  return brands[0] ?? { id: "", name: "Likedesign Cutters", slug: "likedesign-cutters" };
 }
 
 function matchCategoryAndHsn(
@@ -380,7 +380,7 @@ export function inferDraftFromFilename(
     gstRate: 18,
     brandId: brand.id,
     categoryId: category.id,
-    vendorTag: `${brand.name} | Likestore Cutters`,
+    vendorTag: `${brand.name} | Likedesign Cutters`,
     description: `${title} supplied by ${brand.name} under HSN ${hsnCode}. Precision CNC industrial tooling with 18% GST tax invoice support.`,
     specs: {
       Brand: brand.name,
@@ -541,7 +541,7 @@ function parseCatalogTableRows(
       gstRate: 18,
       brandId: brand.id,
       categoryId: category.id,
-      vendorTag: `${brand.name} | Likestore Cutters`,
+      vendorTag: `${brand.name} | Likedesign Cutters`,
       description: `${titleCandidate} (SKU: ${upperSku}) supplied by ${brand.name} under HSN ${hsnCode}. Extracted from ${fileName}.`,
       specs: {
         Brand: brand.name,
@@ -659,7 +659,7 @@ function parseSingleProductPdf(
     gstRate,
     brandId: brand.id,
     categoryId: category.id,
-    vendorTag: `${brand.name} | Likestore Cutters`,
+    vendorTag: `${brand.name} | Likedesign Cutters`,
     description,
     specs,
     images: imageUrls,
@@ -751,7 +751,7 @@ async function tryGeminiVisionEnrichment(
       skuPrefix: nextSku.split("-").slice(0, 2).join("-") || draft.skuPrefix,
       brandId: brand.id || draft.brandId,
       categoryId: category.id || draft.categoryId,
-      vendorTag: `${brand.name} | Likestore Cutters`,
+      vendorTag: `${brand.name} | Likedesign Cutters`,
       hsnCode: ai.hsnCode || inferredHsn || draft.hsnCode,
       gstRate: ai.gstRate ?? draft.gstRate,
       price: nextPrice,

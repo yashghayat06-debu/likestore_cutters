@@ -16,7 +16,7 @@ export async function generateMetadata({
 
   return buildSeoMetadata({
     title: `Order Confirmation ${decoded}`,
-    description: `Confirmation and dispatch summary for Likestore Cutters order ${decoded}.`,
+    description: `Confirmation and dispatch summary for Likedesign Cutters order ${decoded}.`,
     noIndex: true,
     follow: false,
     noCache: true,

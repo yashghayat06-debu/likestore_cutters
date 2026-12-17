@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       {
         ticketId: ticketNumber,
         message:
-          "Message received! Our Likestore Cutters industrial support team will reply within 1 business day.",
+          "Message received! Our Likedesign Cutters industrial support team will reply within 1 business day.",
       },
       { status: 201 }
     );

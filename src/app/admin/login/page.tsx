@@ -10,7 +10,7 @@ interface AdminLoginPageProps {
 
 export const metadata: Metadata = buildSeoMetadata({
   title: "Admin Login — Operations Portal",
-  description: "Authorized administrator sign-in for Likestore Cutters Operations Portal.",
+  description: "Authorized administrator sign-in for Likedesign Cutters Operations Portal.",
   canonicalPath: "/admin/login",
   noIndex: true,
   follow: false,

@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "This account has been deactivated. Please contact Likestore Cutters support.",
+            "This account has been deactivated. Please contact Likedesign Cutters support.",
         },
         { status: 403 }
       );

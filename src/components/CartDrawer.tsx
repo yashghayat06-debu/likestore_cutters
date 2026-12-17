@@ -40,7 +40,7 @@ interface CartDrawerProps {
 
 export function CartDrawer({
   shippingConfig = DEFAULT_SHIPPING_CONFIG,
-  warehouseState = "Delhi",
+  warehouseState = "Maharashtra",
 }: CartDrawerProps) {
   const items = useCartStore((state) => state.items);
   const isDrawerOpen = useCartStore((state) => state.isDrawerOpen);
@@ -177,7 +177,7 @@ export function CartDrawer({
         <SheetHeader className="border-b border-[#E5E7EB] pr-10">
           <SheetTitle className="flex items-center gap-2 text-[#111827]">
             <ShoppingBag className="h-4 w-4 text-[#D97706]" />
-            Likestore Cutters Cart ({items.reduce((s, i) => s + i.quantity, 0)})
+            Likedesign Cutters Cart ({items.reduce((s, i) => s + i.quantity, 0)})
           </SheetTitle>
         </SheetHeader>
 

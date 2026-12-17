@@ -73,10 +73,10 @@ export function AdminLoginClient({
       <div className="mb-6 text-center space-y-1.5">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#FFD400]/40 bg-[#FFD400]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#FFD400]">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Likestore Cutters Restricted Operations
+          Likedesign Cutters Restricted Operations
         </div>
         <h1 className="text-2xl font-extrabold tracking-tight text-white">
-          Likestore Cutters Admin Portal
+          Likedesign Cutters Admin Portal
         </h1>
         <p className="text-xs text-[#9CA3AF]">
           Catalog, inventory, GST order dispatch, refunds &amp; banner

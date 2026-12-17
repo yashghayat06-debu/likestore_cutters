@@ -25,7 +25,7 @@ export async function generateMetadata({
 
   return buildSeoMetadata({
     title: `GST Tax Invoice ${decoded}`,
-    description: `Printable 18% GST Tax Invoice for Likestore Cutters order ${decoded}.`,
+    description: `Printable 18% GST Tax Invoice for Likedesign Cutters order ${decoded}.`,
     noIndex: true,
     follow: false,
     noCache: true,

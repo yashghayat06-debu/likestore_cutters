@@ -224,7 +224,7 @@ export function LoginClient({
           <div className="space-y-5 lg:col-span-5">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD400] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#111827]">
               <UserCheck className="h-3.5 w-3.5" />
-              Likestore Cutters Customer Account
+              Likedesign Cutters Customer Account
             </div>
 
             <h1 className="text-2xl font-extrabold tracking-tight text-[#111827] sm:text-3xl">
@@ -256,7 +256,7 @@ export function LoginClient({
 
             <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 text-xs text-[#4B5563]">
               <span className="font-semibold text-[#111827]">
-                Likestore Cutters Staff?{" "}
+                Likedesign Cutters Staff?{" "}
               </span>
               <Link
                 href="/admin/login"
@@ -274,7 +274,7 @@ export function LoginClient({
               <CardHeader className="border-b border-[#E5E7EB] bg-white pb-4">
                 <CardTitle className="text-lg font-extrabold text-[#111827]">
                   {activeTab === "login"
-                    ? "Sign In to Likestore Cutters"
+                    ? "Sign In to Likedesign Cutters"
                     : "Create Customer / B2B Account"}
                 </CardTitle>
               </CardHeader>

@@ -85,7 +85,7 @@ export function roundINR(value: number): number {
 }
 
 export function getStoreWarehouseState(): string {
-  return (process.env.STORE_STATE ?? "Delhi").trim() || "Delhi";
+  return (process.env.STORE_STATE ?? "Maharashtra").trim() || "Maharashtra";
 }
 
 /**
@@ -123,7 +123,7 @@ export function calculateTieredShipping(
 }
 
 /**
- * Extracts GST-inclusive base taxable value and CGST/SGST (Delhi) vs IGST (all other states/UTs).
+ * Extracts GST-inclusive base taxable value and intra-state CGST/SGST vs inter-state IGST.
  */
 export function calculateOrderGstSummary(params: {
   items: GstLineInput[];

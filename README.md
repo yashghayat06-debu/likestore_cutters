@@ -1,4 +1,4 @@
-# Likestore Cutters — Production B2B & B2C Industrial CNC Storefront
+# Likedesign Cutters — Production B2B & B2C Industrial CNC Storefront
 
 A full-stack Next.js (App Router + TypeScript strict) industrial CNC & metalworking tooling e-commerce storefront with Prisma ORM, GST Tax Invoicing, real Customer & RBAC Admin portals, Razorpay gateway verification & webhooks, persistent server-side Cart & Wishlist, and automated storefront governance.
 

@@ -94,7 +94,7 @@ export function renderStorefrontOgResponse(): ImageResponse {
                   letterSpacing: "-0.02em",
                 }}
               >
-                LIKESTORE CUTTERS
+                LIKEDESIGN CUTTERS
               </span>
               <span
                 style={{
@@ -153,7 +153,7 @@ export function renderStorefrontOgResponse(): ImageResponse {
             }}
           >
             Genuine Tabikut, Ceratizit, Mars-Tech, Turnmax &amp; Insize tooling
-            dispatched across India from New Delhi.
+            dispatched across India from Pune, Maharashtra.
           </div>
         </div>
 
@@ -280,7 +280,7 @@ export async function renderProductOgResponse(
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: "20px", fontWeight: 800, color: "#111827" }}>
-                LIKESTORE CUTTERS
+                LIKEDESIGN CUTTERS
               </span>
               <span style={{ fontSize: "15px", color: "#4B5563" }}>
                 {product.brand.name} · {product.category.name}

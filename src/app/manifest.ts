@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "LIKESTORE CUTTERS — Industrial CNC & Tooling",
-    short_name: "LIKESTORE",
+    name: "LIKEDESIGN CUTTERS — Industrial CNC & Tooling",
+    short_name: "LIKEDESIGN",
     description:
       "Mobile industrial B2B & B2C storefront for CNC carbide inserts, ER collets, BT40 holders, solid carbide cutters, and metrology instruments.",
     start_url: "/",

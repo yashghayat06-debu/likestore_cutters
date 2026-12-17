@@ -47,7 +47,7 @@ export async function generateMetadata({
   if (searchQuery) {
     return buildSeoMetadata({
       title: `Search "${searchQuery}" — Industrial CNC Tooling`,
-      description: `Explore CNC carbide inserts, DIN6499B ER collets, BT40 holders, and metrology tools matching "${searchQuery}" at Likestore Cutters.`,
+      description: `Explore CNC carbide inserts, DIN6499B ER collets, BT40 holders, and metrology tools matching "${searchQuery}" at Likedesign Cutters.`,
       canonicalPath: "/",
       keywords: [searchQuery, "CNC tool search", "ISO insert SKU lookup"],
       noIndex: true,

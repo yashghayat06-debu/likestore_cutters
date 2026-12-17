@@ -6,7 +6,7 @@ import { buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Admin Operations Portal",
   description:
-    "Internal store administration portal for Likestore Cutters inventory, orders, GST settings, and B2B RFQs.",
+    "Internal store administration portal for Likedesign Cutters inventory, orders, GST settings, and B2B RFQs.",
   noIndex: true,
   follow: false,
   noCache: true,

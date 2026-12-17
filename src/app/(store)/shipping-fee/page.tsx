@@ -14,7 +14,7 @@ export const metadata: Metadata = buildSeoMetadata({
     "Deterministic shipping across India: ₹ 100.00 up to ₹ 500, ₹ 50.00 for ₹ 500.01–₹ 2,000, and FREE Expedited Shipping above ₹ 2,000.00 with same-day dispatch before 4 PM IST.",
   canonicalPath: "/shipping-fee",
   keywords: [
-    "Likestore Cutters shipping fee",
+    "Likedesign Cutters shipping fee",
     "free CNC tool shipping India",
     "BlueDart Delhivery industrial dispatch",
   ],

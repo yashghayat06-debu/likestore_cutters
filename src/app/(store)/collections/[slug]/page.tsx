@@ -98,7 +98,7 @@ export async function generateMetadata({
 
   return buildSeoMetadata({
     title: `${category.name}${category.parent ? ` — ${category.parent.name}` : ""}${pageSuffix}`,
-    description: `Shop genuine ${category.name} industrial CNC tooling at Likestore Cutters.${subSummary} ISO & DIN certified with 18% GST tax invoices and Pan-India shipping.`,
+    description: `Shop genuine ${category.name} industrial CNC tooling at Likedesign Cutters.${subSummary} ISO & DIN certified with 18% GST tax invoices and Pan-India shipping.`,
     canonicalPath,
     pagination,
     noIndex: hasFilters,

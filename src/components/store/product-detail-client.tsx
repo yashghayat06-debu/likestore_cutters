@@ -221,15 +221,15 @@ export function ProductDetailClient({
     const cleaned = pincode.trim();
     if (!/^[1-9][0-9]{5}$/.test(cleaned)) {
       setDeliveryResult(
-        "Please enter a valid 6-digit Indian PIN code (e.g. 110020 or 411026)."
+        "Please enter a valid 6-digit Indian PIN code (e.g. 412105 or 411026)."
       );
       return;
     }
     const prefix = Number(cleaned.slice(0, 2));
     const eta =
-      prefix >= 11 && prefix <= 20
-        ? "1–2 business days (Same/Next-day NCR dispatch)"
-        : prefix >= 21 && prefix <= 59
+      prefix >= 40 && prefix <= 44
+        ? "1–2 business days (Same/Next-day Pune & Maharashtra dispatch)"
+        : prefix >= 11 && prefix <= 59
         ? "2–4 business days via Express Surface/Air"
         : "3–5 business days across India";
     setDeliveryResult(`PIN ${cleaned}: Serviceable · Estimated delivery ${eta}`);
@@ -420,7 +420,7 @@ export function ProductDetailClient({
           </div>
           <p className="text-xs text-[#7F1D1D]">
             Leave your email address to receive an instant restock alert when new
-            factory stock arrives at our New Delhi warehouse.
+            factory stock arrives at our Pune, Maharashtra warehouse.
           </p>
           <form
             onSubmit={handleRestockSubscribe}
@@ -550,7 +550,7 @@ export function ProductDetailClient({
             maxLength={6}
             value={pincode}
             onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-            placeholder="Enter 6-digit PIN (e.g. 110020)"
+            placeholder="Enter 6-digit PIN (e.g. 412105)"
             className="h-9 bg-white text-xs font-mono"
           />
           <Button type="submit" variant="outline" size="sm" className="h-9">

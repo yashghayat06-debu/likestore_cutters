@@ -8,9 +8,9 @@ import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Privacy Policy",
   description:
-    "How Likestore Cutters protects customer GSTIN, delivery addresses, HTTP-only session authentication, and PCI-DSS Razorpay payment records.",
+    "How Likedesign Cutters protects customer GSTIN, delivery addresses, HTTP-only session authentication, and PCI-DSS Razorpay payment records.",
   canonicalPath: "/policies/privacy-policy",
-  keywords: ["Likestore Cutters privacy policy", "GSTIN data protection"],
+  keywords: ["Likedesign Cutters privacy policy", "GSTIN data protection"],
 });
 
 export default function PrivacyPolicyPage() {
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="text-xs text-[#4B5563]">
-              Likestore Cutters Industrial Tooling Pvt. Ltd. · Effective
+              Likedesign Cutters Industrial Tooling Pvt. Ltd. · Effective
               December 2026
             </p>
           </CardHeader>
@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p className="text-xs leading-relaxed text-[#4B5563]">
                 When you register an account, request a wholesale quote, or
-                place an order at Likestore Cutters, we collect your name,
+                place an order at Likedesign Cutters, we collect your name,
                 company name, optional 15-character GSTIN, delivery address,
                 email address, and Indian mobile phone number solely to fulfill
                 orders, issue GST-compliant invoices, and notify you of shipment
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
                 2. Payment Card &amp; UPI Security
               </h2>
               <p className="text-xs leading-relaxed text-[#4B5563]">
-                Likestore Cutters never stores debit card, credit card, CVV, or
+                Likedesign Cutters never stores debit card, credit card, CVV, or
                 UPI PIN credentials on our servers. Online transactions are
                 processed through PCI-DSS compliant Razorpay Checkout with
                 server-side HMAC signature verification.

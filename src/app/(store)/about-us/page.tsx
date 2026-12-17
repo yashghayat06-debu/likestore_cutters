@@ -11,14 +11,14 @@ import { buildBreadcrumbJsonLd, buildSeoMetadata, toAbsoluteUrl } from "@/lib/se
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "About Likestore Cutters — Industrial CNC Tooling Supplier",
+  title: "About Likedesign Cutters — Industrial CNC Tooling Supplier",
   description:
-    "Likestore Cutters Industrial Tooling Pvt. Ltd. supplies ISO carbide inserts, DIN6499B ER collets, BT-40 holders, solid carbide cutters, and Insize metrology across India from New Delhi with 18% GST invoicing.",
+    "Likedesign Cutters Industrial Tooling Pvt. Ltd. supplies ISO carbide inserts, DIN6499B ER collets, BT-40 holders, solid carbide cutters, and Insize metrology across India from Pune, Maharashtra with 18% GST invoicing.",
   canonicalPath: "/about-us",
   keywords: [
-    "Likestore Cutters New Delhi",
-    "Okhla CNC tooling supplier",
-    "Chawri Bazar cutting tools",
+    "Likedesign Cutters Pune",
+    "Pune CNC tooling supplier",
+    "Moshi Pune cutting tools",
     "industrial B2B GST tooling India",
   ],
 });
@@ -34,7 +34,7 @@ export default async function AboutUsPage() {
   const aboutJsonLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    name: "About Likestore Cutters Industrial Tooling",
+    name: "About Likedesign Cutters Industrial Tooling",
     url: toAbsoluteUrl("/about-us"),
   };
 
@@ -45,19 +45,19 @@ export default async function AboutUsPage() {
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">
             <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-[#111827]">
-              About Likestore Cutters Industrial Tooling
+              About Likedesign Cutters Industrial Tooling
             </h1>
             <p className="text-xs text-[#6B7280]">
               Precision CNC cutting tools, carbide inserts, spindle holders &amp;
-              metrology instruments from Delhi&apos;s industrial tooling hub
+              metrology instruments from Pune&apos;s industrial tooling hub
             </p>
           </CardHeader>
           <CardContent className="space-y-5 pt-5 text-sm leading-relaxed text-[#374151]">
             <p>
-              Likestore Cutters is India&apos;s specialized B2B and B2C e-commerce
+              Likedesign Cutters is India&apos;s specialized B2B and B2C e-commerce
               supply partner for CNC machine shops, VMC/HMC production lines,
               die &amp; mold toolrooms, and quality-control metrology labs. From
-              our Okhla &amp; Chawri Bazar warehousing hubs in New Delhi, we
+              our Moshi, Pune warehousing hub in Maharashtra, we
               dispatch genuine ISO carbide inserts, DIN6499B Class AA 0.010
               micron ER collets, G2.5 balanced BT-40 holders, solid carbide
               cutters, and calibrated Insize instruments across all 28 states
@@ -71,7 +71,7 @@ export default async function AboutUsPage() {
               <p className="text-[#4B5563]">
                 Unplanned machine downtime and premature tool chipping cost
                 modern workshops thousands per hour. Every batch stocked at
-                Likestore Cutters undergoes incoming dimensional &amp; runout
+                Likedesign Cutters undergoes incoming dimensional &amp; runout
                 sampling, sealed manufacturer grade verification, and HSN-mapped
                 GST compliance so engineers receive repeatable tool life on every
                 order.

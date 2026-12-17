@@ -11,7 +11,7 @@ interface LoginPageProps {
 export const metadata: Metadata = buildSeoMetadata({
   title: "Customer Login & Registration",
   description:
-    "Sign in or register your Likestore Cutters B2B/B2C account to manage GSTIN billing details, track shipments, and access order invoices.",
+    "Sign in or register your Likedesign Cutters B2B/B2C account to manage GSTIN billing details, track shipments, and access order invoices.",
   canonicalPath: "/login",
   noIndex: true,
   follow: false,

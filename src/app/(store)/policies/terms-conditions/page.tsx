@@ -8,12 +8,12 @@ import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildSeoMetadata({
   title: "Terms & Conditions of Sale",
   description:
-    "B2B & retail trade terms, INR pricing with 18% GST tax invoicing, industrial machining safety guidelines, and New Delhi jurisdiction.",
+    "B2B & retail trade terms, INR pricing with 18% GST tax invoicing, industrial machining safety guidelines, and Pune, Maharashtra jurisdiction.",
   canonicalPath: "/policies/terms-conditions",
   keywords: [
     "terms and conditions",
     "B2B GST invoice terms",
-    "Likestore Cutters legal terms",
+    "Likedesign Cutters legal terms",
   ],
 });
 
@@ -43,7 +43,7 @@ export default function TermsConditionsPage() {
               Terms &amp; Conditions of Sale
             </h1>
             <p className="text-xs text-[#4B5563]">
-              Likestore Cutters Industrial Tooling Pvt. Ltd. · B2B &amp; Retail
+              Likedesign Cutters Industrial Tooling Pvt. Ltd. · B2B &amp; Retail
               Trade Terms
             </p>
           </CardHeader>
@@ -53,7 +53,7 @@ export default function TermsConditionsPage() {
                 1. Pricing, GST &amp; Tax Invoicing
               </h2>
               <p className="text-xs leading-relaxed text-[#4B5563]">
-                All prices listed on Likestore Cutters are in Indian Rupees
+                All prices listed on Likedesign Cutters are in Indian Rupees
                 (INR) inclusive of applicable 18% GST unless explicitly marked.
                 Buyers claiming B2B GST Input Tax Credit must enter a valid
                 15-character GSTIN prior to order confirmation.
@@ -79,8 +79,8 @@ export default function TermsConditionsPage() {
               </h2>
               <p className="text-xs leading-relaxed text-[#4B5563]">
                 All transactions are governed by the laws of India, with
-                exclusive jurisdiction resting with the competent courts of New
-                Delhi, India.
+                exclusive jurisdiction resting with the competent courts of Pune,
+                Maharashtra, India.
               </p>
             </section>
           </CardContent>

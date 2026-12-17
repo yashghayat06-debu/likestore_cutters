@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       subscribed: true,
       email,
       message:
-        "Subscribed to Likestore Cutters industrial tooling catalogs & price alerts.",
+        "Subscribed to Likedesign Cutters industrial tooling catalogs & price alerts.",
     });
   } catch {
     return NextResponse.json(

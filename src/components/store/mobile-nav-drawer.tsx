@@ -69,7 +69,7 @@ export function MobileNavDrawer({
       <SheetContent side="left" className="w-full max-w-xs p-0">
         <SheetHeader className="bg-[#FFD400] pr-10 text-[#111827]">
           <SheetTitle className="text-left font-black text-[#111827]">
-            LIKESTORE CUTTERS
+            LIKEDESIGN CUTTERS
           </SheetTitle>
         </SheetHeader>
 

@@ -4,10 +4,10 @@ import type { FaqEntry } from "@/lib/faq-data";
 import type { SiteContentConfig } from "@/lib/store-settings";
 import { getBaseUrl } from "@/lib/url";
 
-export const SITE_NAME = "Likestore Cutters";
-export const SITE_LEGAL_NAME = "Likestore Cutters Industrial Tooling Pvt. Ltd.";
+export const SITE_NAME = "Likedesign Cutters";
+export const SITE_LEGAL_NAME = "Likedesign Cutters Industrial Tooling Pvt. Ltd.";
 export const DEFAULT_TITLE =
-  "Likestore Cutters — Industrial CNC Tools, Carbide Inserts & Precision Tooling";
+  "Likedesign Cutters — Industrial CNC Tools, Carbide Inserts & Precision Tooling";
 export const DEFAULT_DESCRIPTION =
   "Pan-India industrial B2B & B2C storefront for CNC carbide inserts, DIN6499B ER collets, BT40 tool holders, pull studs, solid carbide cutters, and Insize metrology instruments with 18% GST invoicing.";
 
@@ -15,7 +15,7 @@ export const DEFAULT_OG_IMAGE_PATH = "/opengraph-image";
 export const DEFAULT_TWITTER_IMAGE_PATH = "/twitter-image";
 
 export const DEFAULT_KEYWORDS: ReadonlyArray<string> = [
-  "Likestore Cutters",
+  "Likedesign Cutters",
   "CNC cutting tools India",
   "carbide inserts",
   "DIN6499B ER collets",
@@ -337,6 +337,7 @@ export function buildFaqJsonLd(faqs: ReadonlyArray<FaqEntry>) {
 
 export function buildOrganizationJsonLd(siteContent: SiteContentConfig) {
   const baseUrl = getBaseUrl();
+  const pinMatch = /\b([1-9][0-9]{5})\b/.exec(siteContent.address);
   return {
     "@context": "https://schema.org",
     "@type": ["Organization", "HardwareStore"],
@@ -355,9 +356,9 @@ export function buildOrganizationJsonLd(siteContent: SiteContentConfig) {
     address: {
       "@type": "PostalAddress",
       streetAddress: siteContent.address,
-      addressLocality: "New Delhi",
+      addressLocality: "Pune",
       addressRegion: siteContent.warehouseState,
-      postalCode: "110020",
+      postalCode: pinMatch?.[1] ?? "412105",
       addressCountry: "IN",
     },
     contactPoint: {

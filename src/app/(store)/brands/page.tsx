@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return buildSeoMetadata({
     title: "Authorized Industrial Tooling Brands (A–Z)",
-    description: `Browse ${brands.length} authorized CNC tooling and metrology manufacturers including ${brandNames.slice(0, 6).join(", ")} with genuine GST invoices at Likestore Cutters.`,
+    description: `Browse ${brands.length} authorized CNC tooling and metrology manufacturers including ${brandNames.slice(0, 6).join(", ")} with genuine GST invoices at Likedesign Cutters.`,
     canonicalPath: "/brands",
     keywords: [...brandNames, "authorized CNC tool brands India", "industrial tooling directory"],
   });

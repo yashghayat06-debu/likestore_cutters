@@ -5,12 +5,12 @@ export interface FaqEntry {
 
 export const HOME_FAQS: ReadonlyArray<FaqEntry> = [
   {
-    q: "Why should CNC workshops buy from Likestore Cutters?",
+    q: "Why should CNC workshops buy from Likedesign Cutters?",
     a: "Every tool is sourced directly from authorized manufacturers with batch-level runout and coating verification, full 18% GST tax invoices for Input Tax Credit, and same-day dispatch on orders before 4:00 PM IST.",
   },
   {
     q: "Do you provide 18% GST invoices for B2B Input Tax Credit?",
-    a: "Yes. Enter your 15-character GSTIN and legal company name at checkout or in your account profile. Intra-state Delhi orders automatically split 9% CGST + 9% SGST, and inter-state orders apply 18% IGST.",
+    a: "Yes. Enter your 15-character GSTIN and legal company name at checkout or in your account profile. Intra-state Maharashtra orders automatically split 9% CGST + 9% SGST, and inter-state orders apply 18% IGST.",
   },
   {
     q: "What is your 7-day return & replacement policy?",
@@ -33,7 +33,7 @@ export const SHIPPING_FAQS: ReadonlyArray<FaqEntry> = [
   },
   {
     q: "What is the estimated delivery transit timeline?",
-    a: "Orders confirmed before 4:00 PM IST dispatch the same working day from New Delhi. Estimated delivery across India is 3–8 business days (1–3 days for major industrial metros).",
+    a: "Orders confirmed before 4:00 PM IST dispatch the same working day from Pune, Maharashtra. Estimated delivery across India is 3–8 business days (1–3 days for major industrial metros).",
   },
   {
     q: "Are shipments insured against transit loss or damage?",

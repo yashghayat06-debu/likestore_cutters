@@ -149,7 +149,7 @@ export function AccountDashboardClient({
     line1: "",
     line2: "",
     city: "",
-    state: "Delhi",
+    state: "Maharashtra",
     pincode: "",
     isDefault: false,
   });
@@ -275,7 +275,7 @@ export function AccountDashboardClient({
           line1: "",
           line2: "",
           city: "",
-          state: "Delhi",
+          state: "Maharashtra",
           pincode: "",
           isDefault: false,
         });
