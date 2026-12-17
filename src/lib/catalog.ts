@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { ciContains, prisma } from "@/lib/prisma";
 import type {
   BrandSummary,
@@ -102,8 +103,8 @@ export async function getCatalogProducts(
   });
 }
 
-export async function getCategoryWithProducts(slug: string) {
-  const category = await prisma.category.findUnique({
+export const getCategoryBySlug = cache(async (slug: string) => {
+  return prisma.category.findUnique({
     where: { slug },
     include: {
       parent: true,
@@ -112,6 +113,10 @@ export async function getCategoryWithProducts(slug: string) {
       },
     },
   });
+});
+
+export async function getCategoryWithProducts(slug: string) {
+  const category = await getCategoryBySlug(slug);
 
   if (!category) {
     return null;
@@ -138,10 +143,14 @@ export async function getNewArrivalsProducts(): Promise<ProductCardData[]> {
   });
 }
 
-export async function getBrandWithProducts(brandSlug: string) {
-  const brand = await prisma.brand.findUnique({
+export const getBrandBySlug = cache(async (brandSlug: string) => {
+  return prisma.brand.findUnique({
     where: { slug: brandSlug },
   });
+});
+
+export async function getBrandWithProducts(brandSlug: string) {
+  const brand = await getBrandBySlug(brandSlug);
   if (!brand) {
     return null;
   }
@@ -153,7 +162,7 @@ export async function getBrandWithProducts(brandSlug: string) {
   return { brand, products };
 }
 
-export async function getProductBySlug(slug: string) {
+export const getProductBySlug = cache(async (slug: string) => {
   return prisma.product.findUnique({
     where: { slug },
     include: {
@@ -171,7 +180,7 @@ export async function getProductBySlug(slug: string) {
       },
     },
   });
-}
+});
 
 export async function getAllBrands(): Promise<BrandSummary[]> {
   return prisma.brand.findMany({

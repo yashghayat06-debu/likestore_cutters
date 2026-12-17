@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getBaseUrl } from "@/lib/url";
+import { buildRootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -8,27 +8,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: "cover",
   themeColor: "#FFD400",
+  colorScheme: "light",
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getBaseUrl()),
-  applicationName: "Likestore Cutters",
-  title: {
-    default:
-      "Likestore Cutters — Industrial CNC Tools, Carbide Inserts & Precision Tooling",
-    template: "%s | Likestore Cutters",
-  },
-  description:
-    "Pan-India industrial B2B & B2C storefront for CNC carbide inserts, ER precision collets, BT40 tool holders, pull studs, solid carbide cutters, and metrology instruments with 18% GST invoicing.",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Likestore Cutters",
-  },
-  formatDetection: {
-    telephone: false,
-  },
-};
+export const metadata: Metadata = buildRootMetadata();
 
 export default function RootLayout({
   children,

@@ -1,10 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "Privacy Policy",
+  description:
+    "How Likestore Cutters protects customer GSTIN, delivery addresses, HTTP-only session authentication, and PCI-DSS Razorpay payment records.",
+  canonicalPath: "/policies/privacy-policy",
+  keywords: ["Likestore Cutters privacy policy", "GSTIN data protection"],
+});
 
 export default function PrivacyPolicyPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Policies", path: "/policies" },
+    { name: "Privacy Policy", path: "/policies/privacy-policy" },
+  ]);
+
   return (
     <div className="bg-[#F9FAFB] py-8">
+      <JsonLd data={breadcrumbJsonLd} />
       <div className="mx-auto max-w-4xl space-y-5 px-4">
         <Link
           href="/policies"

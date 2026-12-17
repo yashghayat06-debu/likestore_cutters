@@ -1,12 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { WishlistClient } from "@/components/store/wishlist-client";
 import { Button } from "@/components/ui/button";
+import { buildSeoMetadata } from "@/lib/seo";
 import type { ProductCardData } from "@/types/catalog";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "My Saved Tooling Wishlist",
+  description:
+    "View and manage your saved CNC carbide inserts, ER collets, solid carbide endmills, and metrology instruments.",
+  canonicalPath: "/wishlist",
+  noIndex: true,
+  follow: false,
+  noCache: true,
+});
 
 export default async function WishlistPage() {
   const session = await getSession();

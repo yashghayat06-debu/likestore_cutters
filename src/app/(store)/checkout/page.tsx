@@ -1,10 +1,22 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getRazorpayConfig } from "@/lib/razorpay";
+import { buildSeoMetadata } from "@/lib/seo";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 import { CheckoutClient } from "@/components/store/checkout-client";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "Secure GST Checkout",
+  description:
+    "Complete your CNC tooling order with Razorpay UPI/Cards, Cash on Delivery, tiered shipping calculation, and 18% GST B2B/B2C tax invoicing.",
+  canonicalPath: "/checkout",
+  noIndex: true,
+  follow: false,
+  noCache: true,
+});
 
 export default async function CheckoutPage() {
   const [session, rzpConfig, shippingConfig, siteContent] = await Promise.all([

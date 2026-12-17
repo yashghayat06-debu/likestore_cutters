@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -6,6 +7,7 @@ import { amountInWordsINR, formatINR, safeJsonParse } from "@/lib/format";
 import { formatPaymentMethodLabel } from "@/lib/payment-constants";
 import { roundINR } from "@/lib/gst";
 import { PrintInvoiceButton } from "@/components/store/print-invoice-button";
+import { buildSeoMetadata } from "@/lib/seo";
 import { getSiteContentConfig } from "@/lib/store-settings";
 import type { ShippingAddressSnapshot } from "@/types/catalog";
 
@@ -14,6 +16,21 @@ interface InvoicePageProps {
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: InvoicePageProps): Promise<Metadata> {
+  const { orderNumber } = await params;
+  const decoded = decodeURIComponent(orderNumber);
+
+  return buildSeoMetadata({
+    title: `GST Tax Invoice ${decoded}`,
+    description: `Printable 18% GST Tax Invoice for Likestore Cutters order ${decoded}.`,
+    noIndex: true,
+    follow: false,
+    noCache: true,
+  });
+}
 
 export default async function GstInvoicePage({ params }: InvoicePageProps) {
   const { orderNumber } = await params;

@@ -1,9 +1,27 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, ArrowRight } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { prisma } from "@/lib/prisma";
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const brands = await prisma.brand.findMany({
+    orderBy: { name: "asc" },
+    select: { name: true },
+  });
+  const brandNames = brands.map((b) => b.name);
+
+  return buildSeoMetadata({
+    title: "Authorized Industrial Tooling Brands (A–Z)",
+    description: `Browse ${brands.length} authorized CNC tooling and metrology manufacturers including ${brandNames.slice(0, 6).join(", ")} with genuine GST invoices at Likestore Cutters.`,
+    canonicalPath: "/brands",
+    keywords: [...brandNames, "authorized CNC tool brands India", "industrial tooling directory"],
+  });
+}
 
 export default async function BrandsDirectoryPage() {
   const brands = await prisma.brand.findMany({
@@ -24,8 +42,14 @@ export default async function BrandsDirectoryPage() {
 
   const letters = Object.keys(grouped).sort();
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Brands (A–Z)", path: "/brands" },
+  ]);
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
+      <JsonLd data={breadcrumbJsonLd} />
       <nav className="flex items-center gap-1.5 text-xs text-[#6B7280]">
         <Link href="/" className="hover:text-[#111827]">
           Home

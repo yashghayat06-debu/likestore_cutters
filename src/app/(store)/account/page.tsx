@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -6,10 +7,20 @@ import {
   AccountDashboardClient,
   type AccountOrder,
 } from "@/components/store/account-dashboard-client";
-
+import { buildSeoMetadata } from "@/lib/seo";
 import type { ProductCardData } from "@/types/catalog";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "My Account & Order History",
+  description:
+    "Manage your saved shipping addresses, B2B GSTIN profile, tooling wishlist, and past order invoices on Likestore Cutters.",
+  canonicalPath: "/account",
+  noIndex: true,
+  follow: false,
+  noCache: true,
+});
 
 export default async function AccountPage() {
   const session = await getSession();

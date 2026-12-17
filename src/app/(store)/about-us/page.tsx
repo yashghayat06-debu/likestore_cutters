@@ -1,17 +1,46 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Award, Factory, ShieldCheck, Wrench } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getAllBrands } from "@/lib/catalog";
+import { buildBreadcrumbJsonLd, buildSeoMetadata, toAbsoluteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "About Likestore Cutters — Industrial CNC Tooling Supplier",
+  description:
+    "Likestore Cutters Industrial Tooling Pvt. Ltd. supplies ISO carbide inserts, DIN6499B ER collets, BT-40 holders, solid carbide cutters, and Insize metrology across India from New Delhi with 18% GST invoicing.",
+  canonicalPath: "/about-us",
+  keywords: [
+    "Likestore Cutters New Delhi",
+    "Okhla CNC tooling supplier",
+    "Chawri Bazar cutting tools",
+    "industrial B2B GST tooling India",
+  ],
+});
 
 export default async function AboutUsPage() {
   const brands = await getAllBrands();
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "About Us", path: "/about-us" },
+  ]);
+
+  const aboutJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About Likestore Cutters Industrial Tooling",
+    url: toAbsoluteUrl("/about-us"),
+  };
+
   return (
     <div className="bg-[#F9FAFB] py-8">
+      <JsonLd data={[breadcrumbJsonLd, aboutJsonLd]} />
       <div className="mx-auto max-w-5xl space-y-6 px-4">
         <Card>
           <CardHeader className="border-b border-[#E5E7EB]">

@@ -1,10 +1,32 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, ArrowLeft } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "Terms & Conditions of Sale",
+  description:
+    "B2B & retail trade terms, INR pricing with 18% GST tax invoicing, industrial machining safety guidelines, and New Delhi jurisdiction.",
+  canonicalPath: "/policies/terms-conditions",
+  keywords: [
+    "terms and conditions",
+    "B2B GST invoice terms",
+    "Likestore Cutters legal terms",
+  ],
+});
 
 export default function TermsConditionsPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Policies", path: "/policies" },
+    { name: "Terms & Conditions", path: "/policies/terms-conditions" },
+  ]);
+
   return (
     <div className="bg-[#F9FAFB] py-8">
+      <JsonLd data={breadcrumbJsonLd} />
       <div className="mx-auto max-w-4xl space-y-5 px-4">
         <Link
           href="/policies"

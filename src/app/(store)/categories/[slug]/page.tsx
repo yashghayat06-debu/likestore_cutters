@@ -1,13 +1,20 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { JsonLd } from "@/components/seo/json-ld";
 import { CatalogExplorer } from "@/components/store/catalog-explorer";
+import { getCategoryBySlug } from "@/lib/catalog";
 import {
   parseCatalogSearchParams,
   queryFacetedCatalog,
 } from "@/lib/catalog-filter";
+import {
+  buildBreadcrumbJsonLd,
+  buildSeoMetadata,
+  hasActiveCatalogFilters,
+} from "@/lib/seo";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -16,19 +23,44 @@ interface CategoryPageProps {
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({
+  params,
+  searchParams,
+}: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const rawSearch = await searchParams;
+  const parsedQuery = parseCatalogSearchParams(rawSearch);
+  const category = await getCategoryBySlug(slug);
+
+  if (!category) {
+    return buildSeoMetadata({
+      title: "Category Not Found",
+      description: "The requested CNC tooling category could not be found.",
+      noIndex: true,
+      follow: true,
+    });
+  }
+
+  const hasFilters = hasActiveCatalogFilters(parsedQuery);
+  const childNames = category.children.map((c) => c.name);
+
+  return buildSeoMetadata({
+    title: `${category.name}${category.parent ? ` — ${category.parent.name}` : ""}`,
+    description: `Browse ${category.name} industrial CNC tools, inserts, and precision accessories at Likestore Cutters with 18% GST tax invoicing.`,
+    canonicalPath: `/collections/${slug}`,
+    noIndex: hasFilters,
+    follow: true,
+    keywords: [category.name, category.parent?.name, ...childNames],
+  });
+}
+
 export default async function CategoryPage({
   params,
   searchParams,
 }: CategoryPageProps) {
   const { slug } = await params;
   const rawSearch = await searchParams;
-  const category = await prisma.category.findUnique({
-    where: { slug },
-    include: {
-      parent: true,
-      children: { orderBy: { displayOrder: "asc" } },
-    },
-  });
+  const category = await getCategoryBySlug(slug);
 
   if (!category) {
     notFound();
@@ -43,8 +75,17 @@ export default async function CategoryPage({
     pageSize: 12,
   });
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    ...(category.parent
+      ? [{ name: category.parent.name, path: `/collections/${category.parent.slug}` }]
+      : []),
+    { name: category.name, path: `/collections/${category.slug}` },
+  ]);
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
+      <JsonLd data={breadcrumbJsonLd} />
       <nav className="flex items-center gap-1.5 text-xs text-[#6B7280]">
         <Link href="/" className="hover:text-[#111827]">
           Home

@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { JsonLd } from "@/components/seo/json-ld";
 import { CatalogExplorer } from "@/components/store/catalog-explorer";
+import { getCategoryBySlug } from "@/lib/catalog";
 import {
   parseCatalogSearchParams,
   queryFacetedCatalog,
 } from "@/lib/catalog-filter";
+import {
+  buildBreadcrumbJsonLd,
+  buildPaginatedMetadata,
+  buildSeoMetadata,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;
@@ -15,6 +23,95 @@ interface CollectionPageProps {
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: CollectionPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const rawSearch = await searchParams;
+  const parsedQuery = parseCatalogSearchParams(rawSearch);
+  const { hasFilters, canonicalPath, pagination } = buildPaginatedMetadata(
+    `/collections/${slug}`,
+    parsedQuery
+  );
+  const pageSuffix =
+    !hasFilters && parsedQuery.page > 1 ? ` (Page ${parsedQuery.page})` : "";
+
+  if (slug === "all") {
+    return buildSeoMetadata({
+      title: `Complete Industrial CNC & Tooling Catalog${pageSuffix}`,
+      description:
+        "Browse all CNC carbide inserts, DIN6499B ER collets, BT40 tool holders, pull studs, solid carbide cutters, drills, and Insize metrology tools with 18% GST invoicing.",
+      canonicalPath,
+      pagination,
+      noIndex: hasFilters,
+      follow: true,
+      keywords: [
+        "industrial CNC tooling catalog",
+        "carbide inserts India",
+        "ER collets",
+        "BT40 holders",
+      ],
+    });
+  }
+
+  if (slug === "new-arrivals") {
+    return buildSeoMetadata({
+      title: `New Arrivals — Latest CNC Cutters & Inserts${pageSuffix}`,
+      description:
+        "Explore newly stocked Tabikut carbide inserts, Mars-Tech precision collets, 60 HRC solid carbide endmills, and CNC workshop tools ready for Pan-India dispatch.",
+      canonicalPath,
+      pagination,
+      noIndex: hasFilters,
+      follow: true,
+      keywords: ["new arrival CNC tools", "60 HRC carbide endmills", "Tabikut inserts"],
+    });
+  }
+
+  if (slug === "deals") {
+    return buildSeoMetadata({
+      title: `Industrial Tooling Deals & Factory Discounts${pageSuffix}`,
+      description:
+        "Factory-direct MRP savings on genuine carbide inserts, ER collet chucks, solid carbide cutters, and measuring instruments with 18% GST input credit.",
+      canonicalPath,
+      pagination,
+      noIndex: hasFilters,
+      follow: true,
+      keywords: ["CNC tool deals", "discounted carbide inserts", "wholesale CNC tools"],
+    });
+  }
+
+  const category = await getCategoryBySlug(slug);
+  if (!category) {
+    return buildSeoMetadata({
+      title: "Collection Not Found",
+      description: "The requested industrial tooling collection could not be found.",
+      noIndex: true,
+      follow: true,
+    });
+  }
+
+  const childNames = category.children.map((c) => c.name);
+  const subSummary =
+    childNames.length > 0 ? ` Includes ${childNames.join(", ")}.` : "";
+
+  return buildSeoMetadata({
+    title: `${category.name}${category.parent ? ` — ${category.parent.name}` : ""}${pageSuffix}`,
+    description: `Shop genuine ${category.name} industrial CNC tooling at Likestore Cutters.${subSummary} ISO & DIN certified with 18% GST tax invoices and Pan-India shipping.`,
+    canonicalPath,
+    pagination,
+    noIndex: hasFilters,
+    follow: true,
+    keywords: [
+      category.name,
+      category.parent?.name,
+      ...childNames,
+      `${category.name} India`,
+      "18% GST invoice",
+    ],
+  });
+}
 
 export default async function CollectionPage({
   params,
@@ -48,13 +145,7 @@ export default async function CollectionPage({
       "Factory-direct MRP savings across carbide inserts, collets, and measuring instruments";
     onlyDeals = true;
   } else {
-    const category = await prisma.category.findUnique({
-      where: { slug },
-      include: {
-        parent: true,
-        children: { orderBy: { displayOrder: "asc" } },
-      },
-    });
+    const category = await getCategoryBySlug(slug);
     if (!category) {
       notFound();
     }
@@ -81,8 +172,27 @@ export default async function CollectionPage({
     pageSize: 12,
   });
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Collections", path: "/collections/all" },
+    ...(parentCategory
+      ? [{ name: parentCategory.name, path: `/collections/${parentCategory.slug}` }]
+      : []),
+    ...(slug !== "all" ? [{ name: title, path: `/collections/${slug}` }] : []),
+  ]);
+
+  const collectionJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: title,
+    description: subtitle,
+    url: toAbsoluteUrl(`/collections/${slug}`),
+    numberOfItems: result.totalCount,
+  };
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
+      <JsonLd data={[breadcrumbJsonLd, collectionJsonLd]} />
       <nav className="flex flex-wrap items-center gap-1.5 text-xs text-[#6B7280]">
         <Link href="/" className="hover:text-[#111827]">
           Home

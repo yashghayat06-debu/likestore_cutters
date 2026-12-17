@@ -2,14 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ProductMediaGallery } from "@/components/store/product-media-gallery";
 import { ProductDetailClient } from "@/components/store/product-detail-client";
 import { ProductBelowFold } from "@/components/store/product-below-fold";
 import { ProductCard } from "@/components/store/product-card";
-import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
+import { DEFAULT_PRODUCT_IMAGE, formatINR, safeJsonParse } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
+import {
+  buildBreadcrumbJsonLd,
+  buildSeoMetadata,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
-import { getBaseUrl } from "@/lib/url";
 import type { ProductDocument } from "@/types/catalog";
 
 interface ProductPageProps {
@@ -25,23 +30,50 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
 
   if (!product) {
-    return {
+    return buildSeoMetadata({
       title: "Product Not Found",
-    };
+      description:
+        "The requested CNC cutting tool or SKU is currently unavailable on Likestore Cutters.",
+      noIndex: true,
+      follow: true,
+    });
   }
 
-  const images = safeJsonParse<string[]>(product.imagesJson, []);
-  const primaryImage = images[0] ?? DEFAULT_PRODUCT_IMAGE;
+  const defaultVariant =
+    product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
+  const anyInStock = product.variants.some((v) => v.stockQty > 0);
+  const primarySku = defaultVariant?.sku ?? product.skuPrefix;
+  const priceSnippet = defaultVariant
+    ? `Price: ${formatINR(defaultVariant.price)} | `
+    : "";
 
-  return {
+  return buildSeoMetadata({
     title: `${product.title} (${product.brand.name})`,
-    description: `${product.description} SKU: ${product.variants[0]?.sku ?? product.skuPrefix} | HSN: ${product.hsnCode} | 18% GST Invoice available.`,
-    openGraph: {
-      title: product.title,
-      description: product.description,
-      images: [primaryImage],
+    description: `${product.description} ${priceSnippet}SKU: ${primarySku} | HSN: ${product.hsnCode} | ${product.gstRate}% GST Invoice available.`,
+    canonicalPath: `/products/${product.slug}`,
+    useColocatedOgImages: true,
+    keywords: [
+      product.title,
+      product.brand.name,
+      product.category.name,
+      product.category.parent?.name,
+      product.skuPrefix,
+      `HSN ${product.hsnCode}`,
+      ...product.variants.map((v) => v.sku).slice(0, 8),
+    ],
+    other: {
+      ...(defaultVariant
+        ? {
+            "product:price:amount": defaultVariant.price.toFixed(2),
+            "product:price:currency": "INR",
+          }
+        : {}),
+      "product:availability": anyInStock ? "in stock" : "out of stock",
+      "product:brand": product.brand.name,
+      "product:category": product.category.name,
+      "product:retailer_item_id": primarySku,
     },
-  };
+  });
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
@@ -69,33 +101,72 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const defaultVariant =
     product.variants.find((v) => v.stockQty > 0) ?? product.variants[0];
   const anyInStock = product.variants.some((v) => v.stockQty > 0);
-  const baseUrl = getBaseUrl();
+  const productUrl = toAbsoluteUrl(`/products/${product.slug}`);
+  const prices = product.variants.map((v) => v.price);
+  const lowPrice = prices.length > 0 ? Math.min(...prices) : 0;
+  const highPrice = prices.length > 0 ? Math.max(...prices) : 0;
+
+  const offersSchema =
+    product.variants.length > 1
+      ? {
+          "@type": "AggregateOffer",
+          url: productUrl,
+          priceCurrency: "INR",
+          lowPrice,
+          highPrice,
+          offerCount: product.variants.length,
+          availability: anyInStock
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock",
+          offers: product.variants.map((variant) => ({
+            "@type": "Offer",
+            url: productUrl,
+            sku: variant.sku,
+            name: `${product.title} — ${variant.optionValue}`,
+            priceCurrency: "INR",
+            price: variant.price,
+            availability:
+              variant.stockQty > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            itemCondition: "https://schema.org/NewCondition",
+            seller: {
+              "@type": "Organization",
+              name: siteContent.brandName,
+            },
+          })),
+        }
+      : {
+          "@type": "Offer",
+          url: productUrl,
+          priceCurrency: "INR",
+          price: defaultVariant?.price ?? 0,
+          sku: defaultVariant?.sku ?? product.skuPrefix,
+          availability: anyInStock
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/NewCondition",
+          seller: {
+            "@type": "Organization",
+            name: siteContent.brandName,
+          },
+        };
 
   const productJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    image: images.map((img) =>
-      img.startsWith("http://") || img.startsWith("https://")
-        ? img
-        : `${baseUrl}${img}`
-    ),
+    url: productUrl,
+    image: images.map((img) => toAbsoluteUrl(img)),
     description: product.description,
     sku: defaultVariant?.sku ?? product.skuPrefix,
+    mpn: product.skuPrefix,
+    category: product.category.name,
     brand: {
       "@type": "Brand",
       name: product.brand.name,
     },
-    offers: {
-      "@type": "Offer",
-      url: `${baseUrl}/products/${product.slug}`,
-      priceCurrency: "INR",
-      price: defaultVariant?.price ?? 0,
-      availability: anyInStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
-    },
+    offers: offersSchema,
   };
 
   if (product.reviewCount > 0) {
@@ -105,6 +176,41 @@ export default async function ProductPage({ params }: ProductPageProps) {
       reviewCount: product.reviewCount,
     };
   }
+
+  if (product.reviews.length > 0) {
+    productJsonLd.review = product.reviews.slice(0, 5).map((rev) => ({
+      "@type": "Review",
+      author: {
+        "@type": "Person",
+        name: rev.userName,
+      },
+      datePublished: rev.createdAt.toISOString(),
+      reviewBody: rev.comment,
+      reviewRating: {
+        "@type": "Rating",
+        ratingValue: rev.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }));
+  }
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    ...(product.category.parent
+      ? [
+          {
+            name: product.category.parent.name,
+            path: `/collections/${product.category.parent.slug}`,
+          },
+        ]
+      : []),
+    {
+      name: product.category.name,
+      path: `/collections/${product.category.slug}`,
+    },
+    { name: product.title, path: `/products/${product.slug}` },
+  ]);
 
   const serializedReviews = product.reviews.map((r) => ({
     id: r.id,
@@ -117,10 +223,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-3 sm:px-4 py-4 sm:py-6">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
-      />
+      <JsonLd data={[productJsonLd, breadcrumbJsonLd]} />
 
       {/* Breadcrumbs */}
       <nav

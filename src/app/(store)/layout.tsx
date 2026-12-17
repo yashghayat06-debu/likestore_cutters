@@ -3,8 +3,13 @@ import { TrustStrip } from "@/components/store/trust-strip";
 import { StoreFooter } from "@/components/store/store-footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 import { WhatsAppWidget } from "@/components/store/whatsapp-widget";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getAllBrands, getMegaMenuCategories } from "@/lib/catalog";
 import { getSession } from "@/lib/auth";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+} from "@/lib/seo";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
 
 export default async function StoreLayout({
@@ -22,6 +27,12 @@ export default async function StoreLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#111827] pb-16 lg:pb-0 print:pb-0">
+      <JsonLd
+        data={[
+          buildOrganizationJsonLd(siteContent),
+          buildWebSiteJsonLd(siteContent.brandName),
+        ]}
+      />
       <StoreHeader
         categories={categories}
         brands={brands}

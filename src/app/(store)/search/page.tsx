@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { CatalogExplorer } from "@/components/store/catalog-explorer";
@@ -5,12 +6,37 @@ import {
   parseCatalogSearchParams,
   queryFacetedCatalog,
 } from "@/lib/catalog-filter";
+import { buildSeoMetadata } from "@/lib/seo";
 
 interface SearchPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  searchParams,
+}: SearchPageProps): Promise<Metadata> {
+  const rawSearch = await searchParams;
+  const parsedQuery = parseCatalogSearchParams(rawSearch);
+
+  return buildSeoMetadata({
+    title: parsedQuery.q
+      ? `Search "${parsedQuery.q}" — Industrial CNC Tooling`
+      : "Search Industrial Tooling & SKU Codes",
+    description:
+      "Search Likestore Cutters by SKU number, ISO insert code (11IR, 16ER, CNMG), DIN6499B ER collets, BT40 holders, HSN code, or brand.",
+    canonicalPath: "/search",
+    noIndex: true,
+    follow: true,
+    keywords: [
+      parsedQuery.q || undefined,
+      "CNC SKU search",
+      "ISO carbide insert lookup",
+      "HSN code tooling",
+    ],
+  });
+}
 
 export default async function SearchResultsPage({
   searchParams,

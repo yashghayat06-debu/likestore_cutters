@@ -13,6 +13,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import type { BlogArticle } from "@/lib/blog-data";
+import { HOME_FAQS } from "@/lib/faq-data";
 import type { CategoryTreeNode } from "@/types/catalog";
 
 interface SpotlightTool {
@@ -53,29 +54,6 @@ const CLIENTELE = [
   { name: "Apex Tool & Die Works", sector: "Mold Engineering" },
   { name: "Apex Engineering Labs", sector: "R&D & Toolrooms" },
   { name: "Bharat Industrial Systems", sector: "VMC Production" },
-];
-
-const HOME_FAQS = [
-  {
-    q: "Why should CNC workshops buy from Likestore Cutters?",
-    a: "Every tool is sourced directly from authorized manufacturers with batch-level runout and coating verification, full 18% GST tax invoices for Input Tax Credit, and same-day dispatch on orders before 4:00 PM IST.",
-  },
-  {
-    q: "Do you provide 18% GST invoices for B2B Input Tax Credit?",
-    a: "Yes. Enter your 15-character GSTIN and legal company name at checkout or in your account profile. Intra-state Delhi orders automatically split 9% CGST + 9% SGST, and inter-state orders apply 18% IGST.",
-  },
-  {
-    q: "What is your 7-day return & replacement policy?",
-    a: "Defective, wrong-spec, or transit-damaged tooling can be returned within 7 days of delivery for a 100% refund or immediate replacement.",
-  },
-  {
-    q: "What payment modes are accepted?",
-    a: "We support Razorpay online payments (UPI, Debit/Credit Cards, NetBanking, Wallets) as well as Cash on Delivery (COD) across India.",
-  },
-  {
-    q: "How can I track my dispatched order?",
-    a: "Visit our Track Your Order page with your Order Number (e.g. #LSC1001) or your BlueDart / Delhivery / DTDC AWB tracking number.",
-  },
 ];
 
 export interface HomeReviewSnippet {

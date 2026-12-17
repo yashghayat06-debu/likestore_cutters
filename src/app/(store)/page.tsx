@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Wrench, ArrowRight } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { HeroSlideshow } from "@/components/store/hero-slideshow";
 import { CategoriesCarousel } from "@/components/store/categories-carousel";
 import { CategoryShowcase } from "@/components/store/category-showcase";
@@ -13,6 +15,7 @@ import {
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
 import { BLOG_ARTICLES } from "@/lib/blog-data";
+import { HOME_FAQS } from "@/lib/faq-data";
 import {
   getAllBrands,
   getCatalogProducts,
@@ -21,6 +24,12 @@ import {
   getNewArrivalsProducts,
 } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
+import {
+  buildFaqJsonLd,
+  buildSeoMetadata,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+} from "@/lib/seo";
 import { getActiveHeroBanners } from "@/lib/store-settings";
 
 interface HomePageProps {
@@ -28,6 +37,31 @@ interface HomePageProps {
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  searchParams,
+}: HomePageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const searchQuery = params.q?.trim() ?? "";
+
+  if (searchQuery) {
+    return buildSeoMetadata({
+      title: `Search "${searchQuery}" — Industrial CNC Tooling`,
+      description: `Explore CNC carbide inserts, DIN6499B ER collets, BT40 holders, and metrology tools matching "${searchQuery}" at Likestore Cutters.`,
+      canonicalPath: "/",
+      keywords: [searchQuery, "CNC tool search", "ISO insert SKU lookup"],
+      noIndex: true,
+      follow: true,
+    });
+  }
+
+  return buildSeoMetadata({
+    title: DEFAULT_TITLE,
+    absoluteTitle: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    canonicalPath: "/",
+  });
+}
 
 export default async function StoreHomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
@@ -116,6 +150,8 @@ export default async function StoreHomePage({ searchParams }: HomePageProps) {
 
   return (
     <div className="bg-white">
+      <JsonLd data={buildFaqJsonLd(HOME_FAQS)} />
+
       {/* 1. Industrial Hero Slideshow */}
       <HeroSlideshow banners={banners} />
 

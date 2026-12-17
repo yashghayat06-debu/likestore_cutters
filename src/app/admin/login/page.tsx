@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { AdminLoginClient } from "@/components/admin/admin-login-client";
+import { buildSeoMetadata } from "@/lib/seo";
 
 interface AdminLoginPageProps {
   searchParams: Promise<{ redirect?: string }>;
 }
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: "Admin Login — Operations Portal",
-};
+  description: "Authorized administrator sign-in for Likestore Cutters Operations Portal.",
+  canonicalPath: "/admin/login",
+  noIndex: true,
+  follow: false,
+  noCache: true,
+});
 
 export const dynamic = "force-dynamic";
 

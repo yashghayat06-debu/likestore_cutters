@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Tag } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { prisma } from "@/lib/prisma";
 import { formatINR } from "@/lib/format";
 import { CatalogExplorer } from "@/components/store/catalog-explorer";
@@ -7,12 +9,46 @@ import {
   parseCatalogSearchParams,
   queryFacetedCatalog,
 } from "@/lib/catalog-filter";
+import {
+  buildBreadcrumbJsonLd,
+  buildPaginatedMetadata,
+  buildSeoMetadata,
+} from "@/lib/seo";
 
 interface DealsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  searchParams,
+}: DealsPageProps): Promise<Metadata> {
+  const rawSearch = await searchParams;
+  const parsedQuery = parseCatalogSearchParams(rawSearch);
+  const { hasFilters, canonicalPath, pagination } = buildPaginatedMetadata(
+    "/deals",
+    parsedQuery
+  );
+  const pageSuffix =
+    !hasFilters && parsedQuery.page > 1 ? ` (Page ${parsedQuery.page})` : "";
+
+  return buildSeoMetadata({
+    title: `Direct Factory CNC Tooling Deals & Discounts${pageSuffix}`,
+    description:
+      "Save on CNC carbide inserts, DIN6499B ER collets, solid carbide endmills, and Insize metrology tools. Use FIRST100 on your first order with 18% GST invoicing.",
+    canonicalPath,
+    pagination,
+    noIndex: hasFilters,
+    follow: true,
+    keywords: [
+      "CNC tooling deals",
+      "carbide insert offers India",
+      "FIRST100 discount",
+      "industrial tool price drops",
+    ],
+  });
+}
 
 export default async function DealsPage({ searchParams }: DealsPageProps) {
   const rawSearch = await searchParams;
@@ -26,8 +62,14 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
     prisma.coupon.findUnique({ where: { code: "FIRST100" } }),
   ]);
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Industrial Deals", path: "/deals" },
+  ]);
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 space-y-6">
+      <JsonLd data={breadcrumbJsonLd} />
       <nav className="flex items-center gap-1.5 text-xs text-[#6B7280]">
         <Link href="/" className="hover:text-[#111827]">
           Home

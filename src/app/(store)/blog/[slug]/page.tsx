@@ -1,12 +1,53 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { BLOG_ARTICLES } from "@/lib/blog-data";
 import { Button } from "@/components/ui/button";
+import {
+  buildBreadcrumbJsonLd,
+  buildSeoMetadata,
+  SITE_LEGAL_NAME,
+  toAbsoluteUrl,
+} from "@/lib/seo";
 
 interface BlogArticlePageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: BlogArticlePageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const article = BLOG_ARTICLES.find((item) => item.slug === slug);
+
+  if (!article) {
+    return buildSeoMetadata({
+      title: "Article Not Found",
+      description: "The requested CNC machining guide could not be found.",
+      noIndex: true,
+      follow: true,
+    });
+  }
+
+  return buildSeoMetadata({
+    title: article.title,
+    description: article.excerpt,
+    canonicalPath: `/blog/${article.slug}`,
+    ogType: "article",
+    publishedTime: new Date(article.publishedAt).toISOString(),
+    section: article.category,
+    articleAuthors: [SITE_LEGAL_NAME],
+    tags: [article.category, "CNC Machining", "Industrial Tooling"],
+    keywords: [
+      article.category,
+      article.title,
+      "CNC machining guide",
+      "shop-floor tooling",
+    ],
+  });
 }
 
 export default async function BlogArticlePage({
@@ -19,8 +60,38 @@ export default async function BlogArticlePage({
     notFound();
   }
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Knowledge Hub", path: "/blog" },
+    { name: article.title, path: `/blog/${article.slug}` },
+  ]);
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: article.title,
+    description: article.excerpt,
+    articleSection: article.category,
+    datePublished: new Date(article.publishedAt).toISOString(),
+    image: toAbsoluteUrl("/opengraph-image"),
+    mainEntityOfPage: toAbsoluteUrl(`/blog/${article.slug}`),
+    author: {
+      "@type": "Organization",
+      name: SITE_LEGAL_NAME,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_LEGAL_NAME,
+      logo: {
+        "@type": "ImageObject",
+        url: toAbsoluteUrl("/icon"),
+      },
+    },
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
+      <JsonLd data={[breadcrumbJsonLd, articleJsonLd]} />
       <Link
         href="/blog"
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111827] hover:text-[#D97706]"

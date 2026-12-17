@@ -1,11 +1,50 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Calendar, Clock } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { BLOG_ARTICLES } from "@/lib/blog-data";
+import { buildBreadcrumbJsonLd, buildSeoMetadata, toAbsoluteUrl } from "@/lib/seo";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "CNC Machining, Carbide Tooling & Metrology Guides",
+  description:
+    "Practical shop-floor engineering articles on indexable U-drill selection, DIN6499B ER collet runout reduction, 55 HRC vs 60 HRC carbide endmills, and Insize metrology calibration.",
+  canonicalPath: "/blog",
+  keywords: [
+    "CNC machining guides",
+    "carbide tooling knowledge hub",
+    "U-drill selection guide",
+    "BT40 ER32 collet runout",
+    "Insize metrology guide",
+    ...BLOG_ARTICLES.map((a) => a.category),
+  ],
+});
 
 export default function BlogIndexPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Knowledge Hub", path: "/blog" },
+  ]);
+
+  const blogJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "Likestore Cutters Knowledge Hub",
+    url: toAbsoluteUrl("/blog"),
+    blogPost: BLOG_ARTICLES.map((article) => ({
+      "@type": "BlogPosting",
+      headline: article.title,
+      description: article.excerpt,
+      datePublished: article.publishedAt,
+      articleSection: article.category,
+      url: toAbsoluteUrl(`/blog/${article.slug}`),
+    })),
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 space-y-6">
+      <JsonLd data={[breadcrumbJsonLd, blogJsonLd]} />
       <div className="rounded-xl border border-[#E5E7EB] bg-[#FAF6E8] p-6 sm:p-8">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD400] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#111827]">
           <BookOpen className="h-3.5 w-3.5" />

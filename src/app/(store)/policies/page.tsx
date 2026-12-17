@@ -1,10 +1,31 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, RotateCcw, FileText, ArrowRight, Truck } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "Legal, GST, Return & Shipping Policies",
+  description:
+    "Read Likestore Cutters privacy policy, 7-day defective replacement & refund policy, terms & conditions of sale, and Pan-India tiered shipping rates.",
+  canonicalPath: "/policies",
+  keywords: [
+    "Likestore Cutters policies",
+    "GST tax invoice terms",
+    "7-day defective replacement",
+  ],
+});
 
 export default function PoliciesPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Policies", path: "/policies" },
+  ]);
+
   return (
     <div className="bg-[#F9FAFB] py-8">
+      <JsonLd data={breadcrumbJsonLd} />
       <div className="mx-auto max-w-4xl space-y-6 px-4">
         <Card>
           <CardHeader className="border-b border-[#E5E7EB] bg-[#FAF6E8]/60">

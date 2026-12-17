@@ -1,10 +1,35 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { RotateCcw, ArrowLeft } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { buildBreadcrumbJsonLd, buildSeoMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildSeoMetadata({
+  title: "Refund & Cancellation Policy",
+  description:
+    "Pre-dispatch 100% order cancellation before 4:00 PM IST, 7-day defective & transit-damage replacement guarantee, and Razorpay / COD refund timelines.",
+  canonicalPath: "/policies/refund-cancellation",
+  keywords: [
+    "refund policy",
+    "order cancellation",
+    "7-day defective tool replacement",
+  ],
+});
 
 export default function RefundCancellationPolicyPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Policies", path: "/policies" },
+    {
+      name: "Refund & Cancellation Policy",
+      path: "/policies/refund-cancellation",
+    },
+  ]);
+
   return (
     <div className="bg-[#F9FAFB] py-8">
+      <JsonLd data={breadcrumbJsonLd} />
       <div className="mx-auto max-w-4xl space-y-5 px-4">
         <Link
           href="/policies"

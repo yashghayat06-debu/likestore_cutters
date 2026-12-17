@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { LoginClient } from "@/components/store/login-client";
+import { buildSeoMetadata } from "@/lib/seo";
 
 interface LoginPageProps {
   searchParams: Promise<{ redirect?: string }>;
 }
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
   title: "Customer Login & Registration",
-};
+  description:
+    "Sign in or register your Likestore Cutters B2B/B2C account to manage GSTIN billing details, track shipments, and access order invoices.",
+  canonicalPath: "/login",
+  noIndex: true,
+  follow: false,
+  noCache: true,
+});
 
 export const dynamic = "force-dynamic";
 
