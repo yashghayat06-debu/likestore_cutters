@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { migrateLegacySiteContentSetting } from "../src/lib/store-address.mjs";
 
 const rootDir = process.cwd();
 const sqliteSchemaPath = path.join(rootDir, "prisma", "schema.prisma");
@@ -104,6 +105,10 @@ async function seedIfEmpty(databaseUrl) {
   try {
     const categoryCount = await prisma.category.count();
     if (categoryCount > 0) {
+      const migrated = await migrateLegacySiteContentSetting(prisma);
+      if (migrated) {
+        console.log("[prepare-prisma] Migrated legacy site_content address to Pune address.");
+      }
       console.log(
         `[prepare-prisma] PostgreSQL catalog already populated (${categoryCount} categories); skipping seed.`
       );

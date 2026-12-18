@@ -1,5 +1,10 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import {
+  CURRENT_STORE_ADDRESS,
+  CURRENT_STORE_STATE,
+  migrateLegacySiteContentSetting,
+} from "../src/lib/store-address.mjs";
 
 const seedDatabaseUrl =
   process.env.DATABASE_URL?.trim() ||
@@ -1189,26 +1194,34 @@ async function main() {
     },
   });
 
-  await prisma.storeSetting.upsert({
+  const defaultSiteContent = {
+    brandName: "Likedesign Cutters",
+    legalCompanyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
+    sellerGstin: "07AABCL1234K1Z8",
+    warehouseState: CURRENT_STORE_STATE,
+    address: CURRENT_STORE_ADDRESS,
+    phone: "+91-9611025054",
+    email: "Thelikedesign@gmail.com",
+    whatsappNumber: "919611025054",
+    operatingHours: "10:00 AM to 07:00 PM Monday to Saturday",
+    announcementText: "Get Rs.100 Flat Discount on your First order. Use code:",
+    announcementCode: "FIRST100",
+  };
+
+  const existingSiteContent = await prisma.storeSetting.findUnique({
     where: { key: "site_content" },
-    update: {},
-    create: {
-      key: "site_content",
-      valueJson: JSON.stringify({
-        brandName: "Likedesign Cutters",
-        legalCompanyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
-        sellerGstin: "07AABCL1234K1Z8",
-        warehouseState: "Maharashtra",
-        address: "B-410, 4th Floor, Jasmin Spring Garden, Phase II, Gat No. 191, Borhadewadi, Moshi, Alandi, Pune, Maharashtra - 412105",
-        phone: "+91-9611025054",
-        email: "Thelikedesign@gmail.com",
-        whatsappNumber: "919611025054",
-        operatingHours: "10:00 AM to 07:00 PM Monday to Saturday",
-        announcementText: "Get Rs.100 Flat Discount on your First order. Use code:",
-        announcementCode: "FIRST100",
-      }),
-    },
   });
+
+  if (!existingSiteContent) {
+    await prisma.storeSetting.create({
+      data: {
+        key: "site_content",
+        valueJson: JSON.stringify(defaultSiteContent),
+      },
+    });
+  } else {
+    await migrateLegacySiteContentSetting(prisma, existingSiteContent);
+  }
 
   // 9. Seed sample Wholesale Inquiry if none exists
   const inquiryCount = await prisma.wholesaleInquiry.count();

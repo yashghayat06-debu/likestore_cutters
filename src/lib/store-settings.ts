@@ -6,6 +6,10 @@ import {
   type ShippingConfig,
 } from "@/lib/gst";
 import { sanitizeRazorpayPaymentLink } from "@/lib/payment-constants";
+import {
+  CURRENT_STORE_ADDRESS,
+  normalizeLegacySiteContent,
+} from "@/lib/store-address.mjs";
 
 export interface SiteContentConfig {
   brandName: string;
@@ -27,8 +31,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
   legalCompanyName: "Likedesign Cutters Industrial Tooling Pvt. Ltd.",
   sellerGstin: "07AABCL1234K1Z8",
   warehouseState: getStoreWarehouseState(),
-  address:
-    "B-410, 4th Floor, Jasmin Spring Garden, Phase II, Gat No. 191, Borhadewadi, Moshi, Alandi, Pune, Maharashtra - 412105",
+  address: CURRENT_STORE_ADDRESS,
   phone: "+91-9611025054",
   email: "Thelikedesign@gmail.com",
   whatsappNumber: "919611025054",
@@ -81,6 +84,7 @@ export async function getSiteContentConfig(): Promise<SiteContentConfig> {
     });
     if (!row) return DEFAULT_SITE_CONTENT;
     const parsed = safeJsonParse<Partial<SiteContentConfig>>(row.valueJson, {});
+    const normalizedLocation = normalizeLegacySiteContent(parsed);
     return {
       brandName: parsed.brandName?.trim() || DEFAULT_SITE_CONTENT.brandName,
       legalCompanyName:
@@ -89,8 +93,8 @@ export async function getSiteContentConfig(): Promise<SiteContentConfig> {
       sellerGstin:
         parsed.sellerGstin?.trim() || DEFAULT_SITE_CONTENT.sellerGstin,
       warehouseState:
-        parsed.warehouseState?.trim() || DEFAULT_SITE_CONTENT.warehouseState,
-      address: parsed.address?.trim() || DEFAULT_SITE_CONTENT.address,
+        normalizedLocation.warehouseState || DEFAULT_SITE_CONTENT.warehouseState,
+      address: normalizedLocation.address,
       phone: parsed.phone?.trim() || DEFAULT_SITE_CONTENT.phone,
       email: parsed.email?.trim() || DEFAULT_SITE_CONTENT.email,
       whatsappNumber:
